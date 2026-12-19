@@ -709,11 +709,9 @@ def load_tracker(
         for tab_label, tab_gid in candidates:
             if not discovered:
                 tab_url = _sheet_tab_csv_url(source, tab_label)
-            elif not tab_gid:
-                continue
-            if tab_gid == first_gid:
-                continue
-            if discovered:
+            else:
+                if not tab_gid or tab_gid == first_gid:
+                    continue
                 tab_url = _sheet_gid_csv_url(source, tab_gid)
             try:
                 tab_text, tab_resolved = fetch_csv_text(tab_url, timeout=timeout)

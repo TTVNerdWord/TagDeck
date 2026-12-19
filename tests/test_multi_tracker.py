@@ -246,7 +246,7 @@ def test_plain_google_sheet_link_loads_main_and_released_tabs(make_config, monke
 
     def fake_fetch(url, *, timeout=25.0):
         calls.append(url)
-        if "gid=222" in url:
+        if "gid=222" in url or "sheet=Released" in url:
             return released, url
         if "gid=333" in url:
             return csv_text([{"Other": "ignored"}], headers=["Other"]), url
@@ -281,6 +281,13 @@ def test_plain_google_sheet_link_loads_main_and_released_tabs(make_config, monke
     assert [row.title for row in wildcard.rows] == ["Unreleased Song", "Released Song"]
     assert wildcard.tabs == ["Unreleased", "Released"]
     assert any("gid=333" in call for call in calls)
+
+    # If tab discovery fails, named tabs still fall back to sheet= links.
+    monkeypatch.setattr("tagdeck.tracker._discover_sheet_tabs", lambda source, *, timeout=25.0: [])
+    calls.clear()
+    fallback = load_tracker(url, config)
+    assert [row.title for row in fallback.rows] == ["Unreleased Song", "Released Song"]
+    assert any("sheet=Released" in call for call in calls)
 
 
 def test_emoji_tab_names_normalise_for_matching():
