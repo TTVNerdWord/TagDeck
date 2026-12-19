@@ -1,0 +1,45 @@
+name: Feature or tracking idea
+description: Suggest a tag rule, matching option, workflow, or another way to make TagDeck more flexible.
+title: "[Idea] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        TagDeck can only grow in directions people describe. A concrete example of your tracker layout and desired tag output is the most useful starting point. Please keep it free of private data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the real workflow and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: desired
+    attributes:
+      label: What result would help?
+      description: An example file, header row, desired tags, or a before/after preview is ideal.
+      placeholder: |
+        Tracker column: ...
+        Desired Album tag: ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Tracker layout or columns
+        - Matching or title cleanup
+        - Tags or album/features
+        - Covers or artwork
+        - Conversion or sending
+        - Interface or documentation
+        - Something else
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround or config (optional)
+      description: If you already changed config.toml or made a manual edit, share the relevant safe snippet.
+      render: toml

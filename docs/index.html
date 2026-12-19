@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TagDeck — preview-first music tagging</title>
+  <meta name="description" content="TagDeck is a free Windows app for turning public Google Sheets trackers into clean tags on local audio. Preview every change first, pull era covers, edit per file, convert, and send.">
+  <meta name="theme-color" content="#17231c">
+  <meta property="og:title" content="TagDeck — preview-first music tagging">
+  <meta property="og:description" content="A free Windows app for tags, era covers, conversion, and Taildrop. Built for nine community tracker layouts, with room to add yours.">
+  <meta property="og:image" content="https://ttvnerdword.github.io/TagDeck/screenshots/preview-light.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./tagdeck.ico">
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="./" aria-label="TagDeck home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><path d="M6 9.5A3.5 3.5 0 0 1 9.5 6h13.2l9.3 8-9.3 8H9.5A3.5 3.5 0 0 1 6 18.5z" fill="#b9e84d"/><circle cx="12.5" cy="14" r="2" fill="#18201c"/><path d="M11 19h10" stroke="#18201c" stroke-width="2.2" stroke-linecap="round"/><path d="M16 25h14l6 5-6 5H16z" fill="#f6f2e5" opacity=".9"/></svg>
+        </span>
+        TagDeck
+      </a>
+      <div class="nav-links">
+        <a href="#trackers">Trackers</a>
+        <a href="#features">Features</a>
+        <a href="#configure">Configure</a>
+        <a href="#community">Community</a>
+        <a class="button button-small button-dark" href="https://github.com/TTVNerdWord/TagDeck/releases/latest">Download</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> Version 1.0.0 · Windows x64</p>
+        <h1>Preview first.<br><span>Tag with confidence.</span></h1>
+        <p class="lede">TagDeck turns public Google Sheets trackers into clean tags on local audio. See every filename, match, cover, and field before anything is written.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Setup-1.0.0.exe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>
+            Download installer
+          </a>
+          <a class="button button-ghost" href="https://github.com/TTVNerdWord/TagDeck">View source on GitHub</a>
+        </div>
+        <p class="fine-print">Free and open source · No account · No Python install needed · <a href="https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Windows-x64.zip">Portable ZIP</a></p>
+      </div>
+      <div class="hero-shot">
+        <div class="shot-frame">
+          <div class="shot-label"><span>Preview → inspect → confirm</span><span>TagDeck desktop</span></div>
+          <img src="./screenshots/preview-light.png" alt="TagDeck desktop preview showing a list of audio files, match types, tag changes, and an inspector panel." width="1560" height="1007">
+        </div>
+        <div class="floating-note note-one"><strong>Preview only</strong><span>Nothing is written until you confirm.</span></div>
+        <div class="floating-note note-two"><strong>Era cover → Album</strong><span>Inspect every change first.</span></div>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="TagDeck strengths">
+      <div class="wrap trust-grid">
+        <div><strong>Local files</strong><span>Audio stays on your PC.</span></div>
+        <div><strong>Reads before writing</strong><span>Exact file and change counts.</span></div>
+        <div><strong>One archive</strong><span>Zip and queue through Taildrop.</span></div>
+        <div><strong>106 tests</strong><span>Offline regression coverage in 1.0.</span></div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="trackers">
+      <div class="section-heading">
+        <p class="eyebrow eyebrow-dark">Tracker compatibility</p>
+        <h2>Built for nine community sheets.</h2>
+        <p>TagDeck 1.0 is intentionally specific. These layouts were loaded and previewed against the live sheets. It is <strong>not a universal tracker parser</strong> — a different sheet, or a changed header, may need a mapping or a new configurable rule.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="tracker-table">
+          <thead>
+            <tr><th scope="col">Tracker</th><th scope="col">Load &amp; preview</th><th scope="col">From tracker cover</th><th scope="col">What to know</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Ken Carson</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Some eras have no matching Art row.</td></tr>
+            <tr><td><strong>OsamaSon</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-partial">Partial</span></td><td>Embedded Art images past roughly the first 100 rows are not exposed by the public sheet HTML.</td></tr>
+            <tr><td><strong>Kanye West</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Released uses a different layout; some eras have no Art row.</td></tr>
+            <tr><td><strong>Destroy Lonely</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-no">No Art tab</span></td><td>Use Choose… or a per-file cover.</td></tr>
+            <tr><td><strong>Nettspend</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Punctuation and version variants in era names are matched.</td></tr>
+            <tr><td><strong>Yeat</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Session-name wording and version variants are matched.</td></tr>
+            <tr><td><strong>Che</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>The sheet has a stray leading letter on its era header; the starter config handles it.</td></tr>
+            <tr><td><strong>Playboi Carti</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Released-tab statistics rows are skipped so they do not become fake eras.</td></tr>
+            <tr><td><strong>Lil Uzi Vert [Alt #2]</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-no">No Art tab</span></td><td>Use Choose… or a per-file cover.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="after-table">“Tested” covers loading, column mapping, and building a preview. It does not promise every file will match or every era has cover art. <a href="https://github.com/TTVNerdWord/TagDeck/blob/main/docs/TRACKERS.md">Read the full compatibility notes →</a></p>
+      <div class="callout">
+        <div>
+          <strong>Using a different tracker?</strong>
+          <p>Column aliases, wildcards, tab names, skip rules, and tag patterns are all in <code>config.toml</code>. If the layout still fails, share the public sheet so support can grow.</p>
+        </div>
+        <a class="button button-dark" href="https://github.com/TTVNerdWord/TagDeck/issues/new?template=tracker_support.yml">Report a tracker →</a>
+      </div>
+    </section>
+
+    <section class="section section-tinted" id="features">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow eyebrow-dark">What it does</p>
+          <h2>A careful tagger, not a black box.</h2>
+          <p>Start with a folder and a tracker list. TagDeck reads, matches, and shows its work before writing a single field.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon icon-lime">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6.5v5c0 4.2 2.9 7.2 7.5 9.2 4.6-2 7.5-5 7.5-9.2v-5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+            </div>
+            <h3>Preview first</h3>
+            <p>Every match, old tag, new value, cover, and planned change is visible. Unresolved or ambiguous files stay unselected.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon icon-cream">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/><circle cx="8" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="14" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <h3>Tags that fit your layout</h3>
+            <p>Use the tracker's era as the Album exactly, add “Sessions”, keep the tracker's year, or write your own template.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon icon-cream">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3 2.5 3-3 5 4.5"/></svg>
+            </div>
+            <h3>Era covers, pulled or chosen</h3>
+            <p>Assign an image per era. From tracker reads public Art-tab links and embedded images. Per-file overrides handle the rest.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon icon-cream">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7zM9.5 8h5M9.5 12h5M9.5 16h3"/></svg>
+            </div>
+            <h3>Edit one file without leaving preview</h3>
+            <p>Change any managed tag or cover for a single file. The overrides stay preview-only until the normal Write tags confirmation.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon icon-cream">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h11M8 12h11M8 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+            </div>
+            <h3>Convert, then verify</h3>
+            <p>Make MP3 or M4A copies with the bundled FFmpeg. Only successfully written, non-empty copies are offered for original cleanup.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon icon-cream">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
+            </div>
+            <h3>Zip and Taildrop</h3>
+            <p>Pack the current preview into one archive under the app's exports folder, choose an online Taildrop device, and queue it.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="configure">
+      <div class="config-grid">
+        <div class="config-copy">
+          <p class="eyebrow eyebrow-dark">Less hardcoding, more configuration</p>
+          <h2>Your tracker should not need a new build.</h2>
+          <p>Column headers, aliases, wildcard patterns, regex extractors, tab names, skip rules, tags, and format templates are data in <code>config.toml</code>. TagDeck's runtime has no “if this artist, do that” branches.</p>
+          <ul class="check-list">
+            <li><span>✓</span> Map a new title, era, artist, length, or filename column.</li>
+            <li><span>✓</span> Load every matching tab with <code>tab_names = ["*"]</code>.</li>
+            <li><span>✓</span> Set <code>album = "{era}"</code> or pick <strong>Tracker era</strong> in Settings.</li>
+            <li><span>✓</span> Point the ArtistGrid picker at another compatible directory CSV.</li>
+          </ul>
+          <p class="small-note">Some defaults still reflect the nine sheets this release was built for. If you need a new kind of rule, that is exactly the sort of pull request or issue that helps.</p>
+        </div>
+        <div class="code-card" aria-label="Example configuration">
+          <div class="code-top"><span></span><span></span><span></span><code>config.toml</code></div>
+          <pre><code><span class="c"># Album = the tracker's era, unchanged</span>
+[tag_rules]
+album = <span class="s">"{era}"</span>
+
+<span class="c"># Try every discoverable sheet tab</span>
+[tracker]
+tab_names = [<span class="s">"*"</span>]
+
+<span class="c"># Swap the discovery directory</span>
+[artistgrid]
+directory_url = <span class="s">"https://your-mirror.example/artists.csv"</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section community" id="community">
+      <div class="wrap community-inner">
+        <p class="eyebrow eyebrow-light">Share what you are trying to do</p>
+        <h2>TagDeck only knows what it was built for.</h2>
+        <p class="community-lede">Version 1.0 follows the layouts and workflows its maker could describe and test. The next tracker, matching rule, tag format, or sending workflow has to come from people using it. Your report or pull request is how TagDeck becomes more flexible.</p>
+        <div class="community-actions">
+          <a class="community-link" href="https://github.com/TTVNerdWord/TagDeck/issues/new?template=tracker_support.yml">
+            <span class="community-num">01</span>
+            <strong>Share a tracker</strong>
+            <span>A public Sheet link and the exact error can add a new layout.</span>
+            <em>Open tracker report →</em>
+          </a>
+          <a class="community-link" href="https://github.com/TTVNerdWord/TagDeck/issues/new?template=feature_request.yml">
+            <span class="community-num">02</span>
+            <strong>Describe your workflow</strong>
+            <span>A tag rule, column format, or idea you want supported.</span>
+            <em>Suggest a feature →</em>
+          </a>
+          <a class="community-link" href="https://github.com/TTVNerdWord/TagDeck/blob/main/CONTRIBUTING.md">
+            <span class="community-num">03</span>
+            <strong>Send a change</strong>
+            <span>Docs, tests, a mapping, or code — contributions are welcome.</span>
+            <em>Read the guide →</em>
+          </a>
+        </div>
+        <p class="community-fine">Please share public tracker information only — no audio, private sheet cells, or personal paths.</p>
+      </div>
+    </section>
+
+    <section class="section wrap download-section" id="download">
+      <div class="download-card">
+        <div>
+          <p class="eyebrow eyebrow-dark">Version 1.0.0</p>
+          <h2>Try it on your own folder.</h2>
+          <p>The installer includes its own Python runtime and FFmpeg. The setup is unsigned, so Windows SmartScreen may ask you to choose <strong>More info → Run anyway</strong>. Only do that if you trust the build.</p>
+        </div>
+        <div class="download-actions">
+          <a class="button button-primary" href="https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Setup-1.0.0.exe">Download the installer</a>
+          <a class="button button-ghost" href="https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Windows-x64.zip">Download portable ZIP</a>
+          <a class="text-link" href="https://github.com/TTVNerdWord/TagDeck/releases/tag/v1.0.0">Release notes &amp; checksums →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="brand brand-footer">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><path d="M6 9.5A3.5 3.5 0 0 1 9.5 6h13.2l9.3 8-9.3 8H9.5A3.5 3.5 0 0 1 6 18.5z" fill="#b9e84d"/><circle cx="12.5" cy="14" r="2" fill="#18201c"/><path d="M11 19h10" stroke="#18201c" stroke-width="2.2" stroke-linecap="round"/><path d="M16 25h14l6 5-6 5H16z" fill="#f6f2e5" opacity=".9"/></svg>
+        </span>
+        TagDeck
+      </div>
+      <p>Preview-first tagging for local audio. Made by NerdWord, shaped by its users.</p>
+      <div class="footer-links">
+        <a href="https://github.com/TTVNerdWord/TagDeck">GitHub</a>
+        <a href="https://github.com/TTVNerdWord/TagDeck/issues">Issues</a>
+        <a href="https://github.com/TTVNerdWord/TagDeck/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/TTVNerdWord/TagDeck/blob/main/LICENSE">MIT License</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

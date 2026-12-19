@@ -1,0 +1,20 @@
+[project]
+name = "tagdeck"
+version = "1.0.0"
+description = "Preview-first desktop tagging for local audio using Google Sheets trackers."
+requires-python = ">=3.10"
+dependencies = [
+  "pywebview==6.2.1",
+  "mutagen==1.48.1",
+  "rapidfuzz==4.0.1",
+  "tomlkit==0.15.3",
+  "imageio-ffmpeg==0.8.2",
+  "tomli==2.0.1; python_version < '3.11'",
+]
+
+[project.scripts]
+tagdeck = "tagdeck.app:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

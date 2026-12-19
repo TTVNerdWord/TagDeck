@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: TagDeck website
+    url: https://ttvnerdword.github.io/TagDeck/
+    about: Download the latest release, see supported trackers, and read the contribution guide.
+  - name: Tracker compatibility notes
+    url: https://github.com/TTVNerdWord/TagDeck/blob/main/docs/TRACKERS.md
+    about: Check whether your tracker is built in and what is configurable before filing an issue.

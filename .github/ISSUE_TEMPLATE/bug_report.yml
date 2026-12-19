@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a crash, a wrong preview, or a problem writing/converting/sending files.
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve TagDeck. Remove personal paths, audio, tokens, and private tracker cells before posting. For tracker-loading problems, use the tracker support form instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact warning or error and what you expected.
+      placeholder: I selected Preview and TagDeck showed...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Choose a folder...
+        2. Add this public tracker...
+        3. Select Preview...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TagDeck version
+      placeholder: e.g. 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 24H2
+  - type: input
+    id: tracker
+    attributes:
+      label: Tracker used (optional)
+      description: Public sheet link or name. Never paste private sheet contents.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or redacted logs (optional)
+      description: Drag in an image of the non-sensitive part of the window, or paste the relevant `tagdeck.log` lines after removing personal paths.

@@ -1,0 +1,171 @@
+# TagDeck configuration
+#
+# This default is set up for the Ken Carson community tracker used during the
+# initial build. For another artist's tracker, change the tracker link and the
+# column names below. Matching knobs and "clear blank fields" can also be
+# changed in TagDeck's Settings dialog. Everything else is edited here.
+#
+# Column values are header names, lists of accepted names, or wildcard patterns
+# such as "Title*". Direct header matches take priority over regex extractors.
+# These mappings apply to Google Sheets/CSV trackers. ArtistGrid is only used
+# in the app to find artists and add their Google Sheet links.
+
+[app]
+# Pre-filled in the trackers field. Google Sheets links and local CSV paths work.
+# In the app, put one tracker per line to mix artists. Prefix a line with
+# "Artist Name | " when using several sheets so labels, covers, and matching
+# can tell the artists apart. The ArtistGrid button adds labelled Sheet links.
+source = "https://docs.google.com/spreadsheets/d/1OARID98xCqRaBr8gyQCvI3aD4jKQDGgtedyRaiP_pyo/htmlview"
+
+[tracker]
+# The CSV row containing column headers (1-based).
+header_row = 1
+# "auto", ",", "\t", ";" or "|".
+delimiter = "auto"
+# Used when a row has no artist column and no "Artist - Title" prefix.
+# A labelled line like "OsamaSon | https://..." uses its label as that
+# tracker's artist instead. Leave empty only for unlabelled mixed-artist sheets.
+default_artist = "Ken Carson"
+# Repeated section-banner rows in some trackers put stats text in the era
+# column and an era name in the title column. Skip those rows before matching.
+skip_rows = [
+  { column = ["Era*", "f Era*", "Rel. Era*", "Rec. Era*"], pattern = '^\s*\d+\s+OG File\(s\)' },
+  { column = ["Era*", "f Era*", "Rel. Era*", "Rec. Era*"], pattern = '^\s*\d+\s+Full\b' },
+  { column = ["Era*", "f Era*", "Rel. Era*", "Rec. Era*"], pattern = '^\s*\d+\s+Album Track\(s\)' },
+]
+# Plain Google Sheet links load these named tabs in addition to the first tab.
+# A link that already selects a tab (sheet= or gid=) is loaded as-is.
+tab_names = ["Unreleased", "Released"]
+# Only show rows whose Portion/Availability cell is one of these. Snippets,
+# partials, beats, stems, and unconfirmed songs are hidden before matching.
+# Set to [] to disable the filter for trackers using this mapping.
+visible_portions = ["OG File", "Full", "Cut", "Tagged"]
+# Also keep rows whose Type cell is one of these, even if their portion is not
+# listed above. Demo rows are included by default.
+visible_types = ["Demo"]
+
+[artistgrid]
+directory_url = "https://artists.artistgrid.cx/artists.csv"
+
+[columns]
+# The "Era" column in this tracker is headed by a changing stats line, so a
+# wildcard is used. A plain "Era" header works too.
+era = ["Era*", "f Era*", "Rel. Era*", "Rec. Era*", "Era", "Album", "Project"]
+
+# The Name cell can contain decorations, credits and alternate titles on later
+# lines. [parsing] below reduces it to a song title and optional credits.
+title = ["Name*", "Title", "Song Title", "Track Title", "Name"]
+
+# This tracker puts the OG filename inside Notes ("OG Filename: ..."). A real
+# "OG Filename" column would be preferred automatically if one were added.
+original_filename = [
+  { column = ["Notes*", "*Notes*"], pattern = '(?im)^\s*OG Filenames?\s*:\s*(.+?)\s*$' },
+  "OG Filename",
+  "Original Filename",
+  "Original Filename(s)",
+  "OG Name",
+]
+
+# Some sheets call this "Portion", others "Available Length" or "Availability".
+# Their headers also carry changing stats text, so wildcards are used.
+portion = ["Portion*", "Available Length*", "Availability*", "Availablitity*"]
+# The Type column says whether a row is a demo, throwaway, open verse, etc.
+type = ["Type*", "Type", "Category"]
+
+length = ["Track Length*", "Track Length", "Length", "Duration"]
+
+# Optional fields: uncomment and map only the ones your tracker actually has.
+# Unmapped fields are blank in templates and never written to files.
+# artist = ["Artist", "Main Artist", "Primary Artist"]
+# features = ["Features", "Featured Artists", "Featuring", "Feature"]
+# album = ["Album"]
+# genre = ["Genre"]
+# year = ["Year", "Release Year", "Date"]
+# track_number = ["Track #", "Track Number", "Track", "No."]
+# track_total = ["Track Total", "Total Tracks"]
+# disc_number = ["Disc #", "Disc Number", "Disc"]
+# disc_total = ["Disc Total", "Total Discs"]
+# comment = ["Comment", "Comments"]
+# composer = ["Composer", "Writers", "Writer"]
+
+[parsing]
+# Use only the first useful line of a title cell. Turn off if your title column
+# already contains exactly one song title per cell.
+first_line_only = true
+# Recognize "Artist - Title" on the title's first line. Leave "" to disable.
+artist_prefix = " - "
+# Read "(feat. ...)", "(ft. ...)", "(featuring ...)" and "(with ...)" in the
+# title cell as features. A populated features column takes priority.
+features_in_title = true
+# Remove leading decorations such as ✨ and trailing "*" markers from titles.
+strip_title_symbols = true
+# Keep version markers such as [V2] in the Title tag. Off by default: versions
+# still distinguish tracks during matching, but are omitted from the title tag
+# unless this is true (also available as a toggle in Settings).
+versions_in_title = false
+
+[features]
+# Where features go:
+#   "title"   -> title gets {title_features}
+#   "artist"  -> artist gets {artist_features}
+#   "tracker" -> keep the tracker's own "(feat. ...)" or "(with ...)" wording
+# placement and the format options below can also be changed in Settings.
+placement = "title"
+# {features} becomes, for example: feat. Destroy Lonely & Playboi Carti
+prefix = "feat. "
+separator = ", "
+last_separator = " & "
+# Suffixes become "" when the track has no features.
+title_suffix = " ({features})"
+# Artist placement lists everyone with commas: Artist, Guest One, Guest Two.
+artist_suffix = ", {names}"
+
+[tag_rules]
+# Standard tag  =  template. Remove a line to leave that tag completely alone.
+# Placeholders: {title} {artist} {features} {title_features} {artist_features}
+#               {era} {album} {genre} {year} {original_filename} {length}
+#               {track_number} {track_total} {disc_number} {disc_total}
+#               {comment} {composer}
+#
+# Album mode in Settings switches the album line between:
+#   Era Sessions -> "{era} Sessions"   Unreleased -> "Unreleased"   Year -> "{year}"
+# You can also type any other template here; Settings will show "Custom".
+title = "{title}{title_features}"
+artist = "{artist}{artist_features}"
+album = "Unreleased"
+album_artist = "{artist}"
+#
+# Uncomment if your tracker has those columns and you want those standard tags:
+# genre = "{genre}"
+# year = "{year}"
+# track_number = "{track_number}"
+# track_total = "{track_total}"
+# disc_number = "{disc_number}"
+# disc_total = "{disc_total}"
+# comment = "{era}"
+# composer = "{composer}"
+
+[matching]
+# How far a local file's duration may be from the tracker length.
+length_tolerance_seconds = 3.0
+# Minimum 0-100 title similarity for the fuzzy-title step. Higher is stricter.
+fuzzy_title_threshold = 86.0
+
+[tags]
+# false: blank tracker cells leave existing tags alone.
+# true: a mapped tag whose rendered value is blank is removed from the file.
+clear_empty_fields = false
+
+[covers]
+# Assign JPG/PNG cover art to exact tracker era values in Settings, or here:
+# "Before Boy Barbie" = "covers/before-boy-barbie.jpg"
+# "Teen X" = "covers/teen-x.jpg"
+# A relative path is resolved from this config file's folder. An era without
+# an entry keeps whatever cover the audio file already has.
+"Ken Carson — Before Boy Barbie" = "covers/before-boy-barbie.jpg"
+"Ken Carson — A Great Chaos" = "covers/a-great-chaos.png"
+"Ken Carson — Teen X" = "covers/teen-x.jpg"
+
+[scan]
+# Supported mutagen containers. Remove formats you do not want scanned.
+extensions = [".mp3", ".flac", ".m4a", ".mp4", ".ogg", ".opus", ".wav", ".aiff", ".aif"]

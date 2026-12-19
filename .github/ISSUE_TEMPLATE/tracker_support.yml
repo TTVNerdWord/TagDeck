@@ -1,0 +1,57 @@
+name: Tracker support or tracker bug
+description: Ask TagDeck to support a public tracker, or report a sheet that used to load.
+title: "[Tracker] "
+labels:
+  - tracker
+body:
+  - type: markdown
+    attributes:
+      value: |
+        TagDeck 1.0.0 was built and tested for nine community sheets; it is not a universal tracker parser. Share a **public** sheet and the exact error so this list can grow. Do not paste audio, private cells, tokens, or personal paths.
+  - type: input
+    id: tracker-name
+    attributes:
+      label: Tracker or artist name
+      placeholder: e.g. Artist Name
+    validations:
+      required: true
+  - type: input
+    id: tracker-link
+    attributes:
+      label: Public tracker link
+      description: A Google Sheets link shared as "Anyone with the link", an exported CSV link, or a local CSV header-only sample.
+      placeholder: https://docs.google.com/spreadsheets/d/...
+    validations:
+      required: true
+  - type: input
+    id: tabs
+    attributes:
+      label: Tabs used
+      description: Which tabs hold the songs and, if any, cover art? Include any emoji or unusual names.
+      placeholder: e.g. Unreleased, Released, Art
+  - type: textarea
+    id: error
+    attributes:
+      label: What happens?
+      description: Paste the warning/error text and say whether it is a new layout request or a sheet that previously worked.
+      placeholder: The tracker was skipped because [columns].title did not match...
+    validations:
+      required: true
+  - type: textarea
+    id: headers
+    attributes:
+      label: Header row and unusual cells (optional)
+      description: Paste the public header row if the header names are unusual. Replace private cells with examples.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: TagDeck version
+      placeholder: e.g. 1.0.0
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I included only public tracker information, with no audio, secrets, or personal data.
+          required: true
