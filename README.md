@@ -148,6 +148,10 @@ packages/                   local build output only (ignored by Git; releases li
 
 Tracker reports, feature ideas, bug reports, docs fixes, config mappings, tests, and code changes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Share public tracker information only: never upload audio, private spreadsheet cells, tokens, or personal paths.
 
+## Why?
+
+I spend a lot of time listening to music, naturally I grew to desire more from my favorite artists. My first exposure to unreleased music came from an Internet Archive entry for Playboi Carti's Whole Lotta Red v1 era. Since then ive downloaded thousands of songs from trackers, but ive found the most time consuming part isnt listening to the music, it isnt organizing the files, its tagging the metadata. Thats where this tool comes in, I figured "If a human can read a tracker surely a machine can too." I hope it can save a lot of time in peoples musical endeavors, and open the community to more people. 
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
