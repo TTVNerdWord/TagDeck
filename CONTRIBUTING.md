@@ -53,6 +53,6 @@ Python 3.10+ is supported for source runs; Windows 11 with Python 3.12 is the re
 
 ## Website
 
-The website is plain HTML/CSS in `docs/` and is published from the `main` branch's `/docs` folder by GitHub Pages. Update `docs/index.html` and `docs/site.css` when a release adds user-visible features or tracker coverage. Keep downloads linked to GitHub Releases rather than committing built packages.
+The website is plain HTML/CSS in `docs/` and is published from the `main` branch's `/docs` folder by GitHub Pages. Update `docs/index.html` and `docs/site.css` when a release adds user-visible features or tracker coverage. Shared layout, type, navigation, buttons, and footer structure live in `docs/theme.css`, which is kept identical to the workspace layout template. TagDeck's palette and product components live in `docs/site.css`, loaded after the theme. Keep downloads linked to GitHub Releases rather than committing built packages.
 
 By contributing, you agree that your contributions are licensed under the project's MIT License.
