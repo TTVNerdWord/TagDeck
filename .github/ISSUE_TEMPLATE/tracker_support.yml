@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        TagDeck 1.0.0 was built and tested for nine community sheets; it is not a universal tracker parser. Share a **public** sheet and the exact error so this list can grow. Do not paste audio, private cells, tokens, or personal paths.
+        TagDeck 1.1.0 was built and tested for nine community sheets; it is not a universal tracker parser. Share a **public** sheet and the exact error so this list can grow. Do not paste audio, private cells, tokens, or personal paths.
   - type: input
     id: tracker-name
     attributes:
