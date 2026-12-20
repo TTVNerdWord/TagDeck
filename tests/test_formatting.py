@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from tagdeck.config import load_config
-from tagdeck.formatting import render_tag_values, strip_version_markers
+from tagdeck.formatting import render_tag_values, strip_version_markers, year_from_era
 from tagdeck.models import TrackerRow
 from tagdeck.paths import project_root
 
@@ -85,3 +85,18 @@ def test_artist_feature_placement_leaves_title_plain():
 
     many = make_row("Song", features="Guest One & Guest Two & Guest Three")
     assert render_tag_values(many, config)["artist"] == "Ken Carson, Guest One, Guest Two, Guest Three"
+
+
+def test_year_is_filled_from_the_era_when_no_year_rule_exists():
+    config = parse_config(BASE_CONFIG)
+    row = make_row("Song", era="DONDA 2 (2025)")
+    assert render_tag_values(row, config)["year"] == "2025"
+
+    explicit = make_row("Song", era="2017-2018")
+    assert year_from_era(explicit.era) == "2017"
+    assert render_tag_values(explicit, config)["year"] == "2017"
+    assert "year" not in render_tag_values(make_row("Song", era="A Great Chaos"), config)
+
+    mapped = make_row("Song", era="2017")
+    mapped.fields["year"] = "1999"
+    assert render_tag_values(mapped, config)["year"] == "1999"

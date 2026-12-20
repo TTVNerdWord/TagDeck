@@ -34,6 +34,10 @@ skip_rows = [
   { column = ["Era*", "f Era*", "Rel. Era*", "Rec. Era*"], pattern = '^\s*\d+\s+Album Track\(s\)' },
   { column = ["Era*", "f Era*", "Rel. Era*", "Rec. Era*"], pattern = '(?s)Album Track(?:\(s\))?.*\bTotal (?:Released|Unreleased)' },
 ]
+# Subsection headings can look like era rows. Matching headings are skipped as
+# era boundaries, so their tracks keep the current real era. Patterns are regex.
+# Set this to [] to treat headings such as "May Sessions" as eras again.
+era_heading_ignore = ['(?i)\bsessions?\b', '(?i)^beginning of\b']
 # Plain Google Sheet links load these named tabs in addition to the first tab.
 # Set this to ["*"] to try every tab that Google lists and keep those whose
 # headers match [columns]. A link that selects a tab (sheet= or gid=) loads as-is.
@@ -129,6 +133,9 @@ artist_suffix = ", {names}"
 #               {era} {album} {genre} {year} {original_filename} {length}
 #               {track_number} {track_total} {disc_number} {disc_total}
 #               {comment} {composer}
+# Year is filled automatically from a mapped Year column, or from a year written
+# in the matched era (for example "2018" or "DONDA 2 (2025)"). Add year = "{year}"
+# to customize it, or year = "" to disable the automatic Year tag.
 #
 # Album mode in Settings switches the album line between:
 #   Tracker era -> "{era}"   Era Sessions -> "{era} Sessions"

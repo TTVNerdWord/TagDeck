@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
-@dataclass
+@dataclass(slots=True)
 class TrackerRow:
     row_number: int
     title: str
@@ -47,7 +47,7 @@ class TrackerRow:
         }
 
 
-@dataclass
+@dataclass(slots=True)
 class TrackerData:
     rows: list[TrackerRow]
     total_rows: int
@@ -65,7 +65,7 @@ class TrackerData:
     issues: list[dict[str, str]] = field(default_factory=list)
 
 
-@dataclass
+@dataclass(slots=True)
 class Candidate:
     row_number: int
     title: str
@@ -91,7 +91,7 @@ class Candidate:
         }
 
 
-@dataclass
+@dataclass(slots=True)
 class MatchResult:
     method: str
     label: str
@@ -106,7 +106,7 @@ class MatchResult:
         return self.row is not None
 
 
-@dataclass
+@dataclass(slots=True)
 class AudioFileInfo:
     path: Any
     duration_seconds: float | None

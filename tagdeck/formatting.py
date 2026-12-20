@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 
 from .config import AppConfig, TAG_KEYS, TRACKER_FIELDS
 from .models import TrackerRow
@@ -33,6 +34,17 @@ _VERSION_MARKERS = re.compile(
     r")",
     re.IGNORECASE,
 )
+_YEAR_PATTERN = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+
+
+def year_from_era(value: str) -> str:
+    """Return one calendar year: the first plausible year found in the era."""
+
+    latest = datetime.now().year + 1
+    for match in _YEAR_PATTERN.finditer(str(value or "")):
+        if 1900 <= int(match.group(1)) <= latest:
+            return match.group(1)
+    return ""
 
 
 def strip_version_markers(title: str) -> str:
@@ -47,6 +59,8 @@ def strip_version_markers(title: str) -> str:
 
 def build_template_context(row: TrackerRow, config: AppConfig) -> dict[str, str]:
     context = {field: row.fields.get(field, "") for field in TRACKER_FIELDS}
+    if not context.get("year"):
+        context["year"] = year_from_era(context.get("era", ""))
     if not config.parsing.versions_in_title:
         context["title"] = strip_version_markers(context.get("title", ""))
     features = config.features
@@ -75,10 +89,13 @@ def build_template_context(row: TrackerRow, config: AppConfig) -> dict[str, str]
 
 def render_tag_values(row: TrackerRow, config: AppConfig) -> dict[str, str]:
     context = build_template_context(row, config)
-    return {
+    values = {
         key: template.format_map(context).strip()
         for key, template in config.tag_rules.items()
     }
+    if "year" not in config.tag_rules and context.get("year"):
+        values["year"] = context["year"]
+    return values
 
 
 def planned_tag_values(row: TrackerRow, config: AppConfig) -> dict[str, str]:
@@ -106,6 +123,7 @@ __all__ = [
     "TAG_KEYS",
     "TAG_LABELS",
     "build_template_context",
+    "year_from_era",
     "render_tag_values",
     "planned_tag_values",
     "describe_column_spec",

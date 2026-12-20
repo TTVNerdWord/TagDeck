@@ -243,6 +243,27 @@ def test_album_mode_can_be_the_exact_tracker_era(workspace):
     assert info.current_tags["album"] == "Before Boy Barbie"
 
 
+def test_album_label_can_be_a_typed_template(workspace):
+    service = workspace["service"]
+    template = "{artist} — {era}"
+    meta = service.update_settings(album_template=template)
+    assert meta["album_template"] == template
+    assert meta["album_mode"] == "custom"
+    assert meta["tag_rules"]["album"] == template
+
+    preview = service.build_preview(str(workspace["music"]), str(workspace["csv"]))
+    row = by_name(preview)["All Season V1.flac"]
+    assert row["display_era"] == "Ken Carson — Before Boy Barbie"
+    change = next(change for change in row["changes"] if change["key"] == "album")
+    assert change["new"] == "Ken Carson — Before Boy Barbie"
+
+    with pytest.raises(ConfigError, match="empty"):
+        service.update_settings(album_template="   ")
+    with pytest.raises(ConfigError, match="unknown placeholder"):
+        service.update_settings(album_template="{era} {not_a_field}")
+    assert service.meta()["album_template"] == template
+
+
 def test_versions_in_title_are_optional(workspace):
     service = workspace["service"]
     folder = str(workspace["music"])
@@ -427,7 +448,7 @@ def test_theme_is_persisted_in_state(tmp_path, make_config):
         reopened.set_theme("sepia")
 
 
-def test_app_folders_are_created_and_used_as_defaults(tmp_path, make_config):
+def test_app_folders_are_created_without_prefilling_the_folder_bar(tmp_path, make_config):
     config = make_config()
     service = TagDeckService(config, tmp_path / "data")
     boot = service.bootstrap()
@@ -435,11 +456,101 @@ def test_app_folders_are_created_and_used_as_defaults(tmp_path, make_config):
     music_dir = tmp_path / "data" / "Music"
     covers_dir = tmp_path / "data" / "Covers"
     assert music_dir.is_dir() and covers_dir.is_dir()
-    assert boot["folder"] == str(music_dir)
+    assert boot["folder"] == ""
     assert boot["app_folders"] == {"music": str(music_dir), "covers": str(covers_dir)}
     assert boot["auto_preview"] is False
     assert service.meta()["music_dir"] == str(music_dir)
     assert service.meta()["covers_dir"] == str(covers_dir)
+
+
+def test_manual_matches_are_remembered_for_the_app_session(workspace):
+    service = workspace["service"]
+    folder = str(workspace["music"])
+    source = str(workspace["csv"])
+    preview = service.build_preview(folder, source)
+    target = by_name(preview)["Completely Unrelated.m4a"]
+    assert target["match"]["method"] == "none"
+
+    assigned = service.manual_match(preview["preview_id"], target["id"], 7)
+    assert by_name(assigned)[target["id"]]["match"]["method"] == "manual"
+
+    # A Settings save and a fresh Preview rebuild keep the hand-picked row.
+    service.update_settings(album_mode="era")
+    rebuilt_preview = service.build_preview(folder, source)
+    rebuilt = by_name(rebuilt_preview)
+    assert rebuilt[target["id"]]["match"]["method"] == "manual"
+    assert rebuilt[target["id"]]["tracker"]["row_number"] == 7
+
+    # The memory belongs to this running app process, not the next launch.
+    restarted = TagDeckService(workspace["config"], workspace["data"])
+    fresh = by_name(restarted.build_preview(folder, source))
+    assert fresh[target["id"]]["match"]["method"] == "none"
+
+    # Restoring automatic matching also sticks across later rebuilds.
+    restored = service.manual_match(rebuilt_preview["preview_id"], target["id"], None)
+    assert by_name(restored)[target["id"]]["match"]["method"] == "none"
+    again = by_name(service.build_preview(folder, source))
+    assert again[target["id"]]["match"]["method"] == "none"
+
+
+def test_tracker_rows_are_cached_in_memory_across_settings_rebuilds(workspace, monkeypatch):
+    import tagdeck.service as service_module
+
+    service = workspace["service"]
+    real_loader = service_module.load_trackers
+    calls = []
+
+    def counted_loader(source_text, config):
+        calls.append(source_text)
+        return real_loader(source_text, config)
+
+    monkeypatch.setattr(service_module, "load_trackers", counted_loader)
+    folder = str(workspace["music"])
+    source = str(workspace["csv"])
+    first = service.build_preview(folder, source)
+    assert len(calls) == 1
+
+    service.update_settings(
+        album_mode="era",
+        length_tolerance_seconds=5,
+        fuzzy_title_threshold=91,
+        clear_empty_fields=True,
+        covers={"Before Boy Barbie": str(COVER_FIXTURES / "cover-b.png")},
+    )
+    second = service.build_preview(folder, source)
+    assert len(calls) == 1
+    assert second["tracker"]["row_count"] == first["tracker"]["row_count"]
+    assert by_name(second)["Ken Car$on - Dream_2.mp3"]["display_era"] == "Before Boy Barbie"
+
+
+def test_matched_file_without_a_cover_is_not_up_to_date(workspace):
+    service = workspace["service"]
+    folder = str(workspace["music"])
+    source = str(workspace["csv"])
+    service.update_settings(covers={})
+    preview = service.build_preview(folder, source)
+    target = by_name(preview)["Ken Car$on - Dream_2.mp3"]
+    assert target["cover"]["assigned"] is False and target["cover"]["embedded"] is False
+    assert target["selectable"]
+
+    written = service.apply(preview["preview_id"], [target["id"]])
+    assert written["summary"]["updated"] == 1
+    assert read_audio_info(workspace["music"] / target["filename"]).cover_sha256 is None
+    refreshed = by_name(written["preview"])[target["id"]]
+    assert refreshed["changes"] == []
+    assert refreshed["cover"]["embedded"] is False
+    assert refreshed["up_to_date"] is False and refreshed["selectable"] is False
+    assert written["preview"]["stats"]["up_to_date"] == 0
+
+    cover_path = str(COVER_FIXTURES / "cover-b.png")
+    with_cover = service.set_row_overrides(written["preview"]["preview_id"], target["id"], {}, cover_path)
+    pending = by_name(with_cover)[target["id"]]
+    assert pending["cover"]["assigned"] and pending["cover"]["changed"]
+    written_cover = service.apply(with_cover["preview_id"], [target["id"]])
+    assert written_cover["summary"]["updated"] == 1
+    assert read_audio_info(workspace["music"] / target["filename"]).cover_sha256 is not None
+    done = by_name(written_cover["preview"])[target["id"]]
+    assert done["up_to_date"] and not done["selectable"]
 
 
 def test_zip_preview_packs_all_preview_files_and_rejects_other_paths(workspace):
@@ -456,6 +567,25 @@ def test_zip_preview_packs_all_preview_files_and_rejects_other_paths(workspace):
         assert bundle.read("Ken Car$on - Dream_2.mp3") == (workspace["music"] / "Ken Car$on - Dream_2.mp3").read_bytes()
     with pytest.raises(SendError, match="created by TagDeck"):
         service.send_zip(workspace["csv"], "iphone-11")
+
+
+def test_zip_preview_packs_only_the_selected_files(workspace):
+    service = workspace["service"]
+    preview = service.build_preview(str(workspace["music"]), str(workspace["csv"]))
+    rows = by_name(preview)
+    picked = [rows["Twin Song.ogg"], rows["Nope.wav"]]
+    assert not picked[0]["selectable"] and not picked[1]["selectable"]
+
+    packaged = service.zip_preview(preview["preview_id"], [row["id"] for row in picked])
+
+    assert packaged["count"] == 2
+    with zipfile.ZipFile(packaged["zip_path"]) as bundle:
+        assert set(bundle.namelist()) == {row["relative_path"] for row in picked}
+        assert bundle.read("Nope.wav") == (workspace["music"] / "Nope.wav").read_bytes()
+    with pytest.raises(SendError, match="Select at least one"):
+        service.zip_preview(preview["preview_id"], [])
+    with pytest.raises(SendError, match="not part of the current preview"):
+        service.zip_preview(preview["preview_id"], [picked[0]["id"], "missing.mp3"])
 
 
 def test_per_file_tag_and_cover_overrides_are_planned_and_written(workspace):

@@ -11,6 +11,7 @@ from tagdeck.audio import read_audio_info
 from tagdeck.config import load_config
 from tagdeck.errors import PreviewError, TrackerError
 from tagdeck.matching import TrackerMatcher
+from tagdeck.models import TrackerData, TrackerRow
 from tagdeck.service import TagDeckService
 from tagdeck.sources import load_trackers, parse_source_lines
 from tagdeck.tracker import load_tracker
@@ -264,6 +265,10 @@ def test_plain_google_sheet_link_loads_main_and_released_tabs(make_config, monke
     assert [row.tracker_row for row in tracker.rows] == [2, 2]
     assert tracker.tabs == ["Unreleased", "Released"]
     assert any("gid=222" in call for call in calls)
+    cover_scopes = TagDeckService._cover_scopes_from_tracker(tracker, config)
+    by_era = {scope["era"]: scope for scope in cover_scopes}
+    assert by_era["Unreleased Era"]["key"] == "Unreleased Era"
+    assert by_era["Released Era"]["key"] == "Released Era"
 
     # An explicit sheet/gid link is respected and does not fan out to other tabs.
     calls.clear()
@@ -296,6 +301,22 @@ def test_emoji_tab_names_normalise_for_matching():
     assert _tab_name_key("💿 Unreleased") == _tab_name_key("Unreleased")
     assert _tab_name_key("📻Released") == _tab_name_key("Released")
     assert _tab_name_key("🖼️ Art") == "art"
+
+
+def test_cover_scopes_keep_one_entry_per_era_across_tracker_tabs(make_config):
+    config = load_config(make_config())
+    rows = [
+        TrackerRow(row_number=1, title="Leak A", artist="Yeat", era="4L", tracker_label="Yeat"),
+        TrackerRow(row_number=2, title="Official A", artist="Yeat", era="4L", tracker_label="Yeat"),
+        TrackerRow(row_number=3, title="Leak B", artist="Yeat", era="4L", tracker_label="Yeat"),
+    ]
+    tracker = TrackerData(
+        rows=rows, total_rows=3, skipped_rows=0, header_row=1, columns={},
+        source="unit-test", resolved_source="unit-test", delimiter=",",
+    )
+    scopes = TagDeckService._cover_scopes_from_tracker(tracker, config)
+    assert scopes == [{"key": "Yeat — 4L", "tracker_label": "Yeat", "era": "4L", "artist": "Yeat"}]
+    assert "source_tab" not in rows[0].summary()
 
 
 def test_tab_helpers_do_not_treat_explicit_tabs_as_plain_sheets():
@@ -371,7 +392,8 @@ def test_alias_extraction_matching_search_and_title_variant(tmp_path, make_confi
     info = read_audio_info(music / dream_row["filename"])
     assert info.current_tags["title"] == "Hercules"
     refreshed = next(row for row in result["preview"]["rows"] if row["id"] == dream_row["id"])
-    assert refreshed["up_to_date"] and refreshed["tracker"]["title_variant"] == "Hercules"
+    assert refreshed["tracker"]["title_variant"] == "Hercules"
+    assert not refreshed["up_to_date"] and not refreshed["cover"]["assigned"]
     assert refreshed["display_title"] == "Hercules"
 
     restored = service.set_title_variant(result["preview"]["preview_id"], dream_row["id"], None)

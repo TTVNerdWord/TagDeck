@@ -62,7 +62,7 @@
         <div><strong>Local files</strong><span>Audio stays on your PC.</span></div>
         <div><strong>Reads before writing</strong><span>Exact file and change counts.</span></div>
         <div><strong>One archive</strong><span>Zip and queue through Taildrop.</span></div>
-        <div><strong>106 tests</strong><span>Offline regression coverage in 1.0.</span></div>
+        <div><strong>117 tests</strong><span>Offline regression coverage.</span></div>
       </div>
     </div>
 
@@ -81,7 +81,7 @@
             <tr><td><strong>Kanye West</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Released uses a different layout; some eras have no Art row.</td></tr>
             <tr><td><strong>Destroy Lonely</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-no">No Art tab</span></td><td>Use Choose… or a per-file cover.</td></tr>
             <tr><td><strong>Nettspend</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Punctuation and version variants in era names are matched.</td></tr>
-            <tr><td><strong>Yeat</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Session-name wording and version variants are matched.</td></tr>
+            <tr><td><strong>Yeat</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Timeline headings such as “May Sessions” are ignored as eras; version variants still match.</td></tr>
             <tr><td><strong>Che</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>The sheet has a stray leading letter on its era header; the starter config handles it.</td></tr>
             <tr><td><strong>Playboi Carti</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-yes">Works</span></td><td>Released-tab statistics rows are skipped so they do not become fake eras.</td></tr>
             <tr><td><strong>Lil Uzi Vert [Alt #2]</strong></td><td><span class="tag tag-yes">Tested</span></td><td><span class="tag tag-no">No Art tab</span></td><td>Use Choose… or a per-file cover.</td></tr>
@@ -106,17 +106,17 @@
         <article class="feature">
           <p class="feature-tag">Preview</p>
           <h3>Review every change first</h3>
-          <p>Every match, old tag, new value, cover, and planned change is visible. Unresolved or ambiguous files stay unselected.</p>
+          <p>Every match, old tag, new value, cover, and planned change is visible. Every row starts ticked; Write tags only touches ticked Ready rows.</p>
         </article>
         <article class="feature">
           <p class="feature-tag">Tags</p>
-          <h3>Tags that fit your layout</h3>
-          <p>Use the tracker's era as the Album exactly, add “Sessions”, keep the tracker's year, or write your own template.</p>
+          <h3>Album templates and automatic Year</h3>
+          <p>Type the Album template directly, with presets and a live example. Year fills with one four-digit year from the mapped Year column or matched era — ranges are never written.</p>
         </article>
         <article class="feature">
           <p class="feature-tag">Covers</p>
           <h3>Era covers, pulled or chosen</h3>
-          <p>Assign an image per era. From tracker reads public Art-tab links and embedded images. Per-file overrides handle the rest.</p>
+          <p>Assign covers in one artist-grouped list. From tracker reads public Art-tab links and embedded images and names downloads after the era. Small thumbnails keep big lists responsive.</p>
         </article>
         <article class="feature">
           <p class="feature-tag">Overrides</p>
@@ -126,12 +126,12 @@
         <article class="feature">
           <p class="feature-tag">Convert</p>
           <h3>Verify the copy before cleanup</h3>
-          <p>Make MP3 or M4A copies with the bundled FFmpeg. Only successfully written, non-empty copies are offered for original cleanup.</p>
+          <p>Make MP3 or M4A copies with the bundled FFmpeg, even from a stale preview snapshot. Only successfully written, non-empty copies are offered for original cleanup.</p>
         </article>
         <article class="feature">
           <p class="feature-tag">Send</p>
           <h3>Zip a preview and Taildrop it</h3>
-          <p>Pack the current preview into one archive under the app's exports folder, choose an online Taildrop device, and queue it.</p>
+          <p>Pack just the ticked rows into one archive, even when trackers or settings changed since the preview. Choose an online Taildrop device and queue it.</p>
         </article>
       </div>
     </section>
@@ -145,7 +145,8 @@
           <ul class="checks">
             <li>Map a new title, era, artist, length, or filename column.</li>
             <li>Load every matching tab with <code>tab_names = ["*"]</code>.</li>
-            <li>Set <code>album = "{era}"</code> or pick <strong>Tracker era</strong> in Settings.</li>
+            <li>Type any <code>album</code> template in Settings, with presets and a live example.</li>
+            <li>Ignore timeline headings such as “May Sessions” with <code>era_heading_ignore</code>.</li>
             <li>Point the ArtistGrid picker at another compatible directory CSV.</li>
           </ul>
           <p class="note">Some defaults still reflect the nine sheets this release was built for. If you need a new kind of rule, that is exactly the sort of pull request or issue that helps.</p>

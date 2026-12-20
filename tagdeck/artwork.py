@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import html
 import csv
 import io
@@ -15,6 +14,27 @@ from urllib.request import Request, urlopen
 from .covers import load_cover
 from .errors import CoverError
 from .tracker import USER_AGENT, _discover_sheet_tabs, _sheet_gid_csv_url, _tab_name_key, fetch_csv_text
+
+
+_INVALID_FILENAME_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]+')
+_WINDOWS_RESERVED_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{number}" for number in range(1, 10)),
+    *(f"LPT{number}" for number in range(1, 10)),
+}
+
+
+def _cover_filename(era: str, extension: str) -> str:
+    """Make a readable cover filename from the era, safe on Windows."""
+
+    stem = _INVALID_FILENAME_CHARS.sub(" ", str(era or ""))
+    stem = " ".join(stem.split()).strip(" .")
+    stem = stem[:120].rstrip(" .")
+    if not stem:
+        stem = "Cover"
+    if stem.split(".", 1)[0].upper() in _WINDOWS_RESERVED_NAMES:
+        stem = f"_{stem}"
+    return f"{stem}{extension}"
 
 
 def _normalise_era(value: str) -> str:
@@ -362,8 +382,7 @@ def fetch_tracker_cover(
     for url in candidates[:10]:
         try:
             data, extension = _download_image(url, timeout=timeout)
-            digest = hashlib.sha1(f"{era}|{url}".encode("utf-8")).hexdigest()[:10]
-            path = destination_dir / f"era-cover-{digest}{extension}"
+            path = destination_dir / _cover_filename(era, extension)
             path.write_bytes(data)
             try:
                 load_cover(path)

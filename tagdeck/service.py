@@ -9,7 +9,7 @@ import os
 import unicodedata
 import uuid
 import zipfile
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -26,7 +26,7 @@ from .config import (
     update_config_settings,
 )
 from .conversion import CONVERSION_FORMATS, convert_folder
-from .covers import CoverImage, load_cover
+from .covers import CoverImage, load_cover, validate_cover
 from .errors import AudioError, ConversionError, CoverError, PreviewError, SendError, TagDeckError, TrackerError
 from .formatting import TAG_LABELS, describe_column_spec, planned_tag_values
 from .matching import TrackerMatcher
@@ -96,6 +96,8 @@ class TagDeckService:
         self.config_error: str | None = None
         self._last: dict[str, Any] | None = None
         self._last_conversion: dict[str, Any] | None = None
+        self._tracker_cache: dict[str, TrackerData] = {}
+        self._manual_picks: dict[tuple[str, str, str], int] = {}
         self.theme = "light"
         initial_state = self._read_state()
         if initial_state.get("theme") in ("light", "dark"):
@@ -127,6 +129,8 @@ class TagDeckService:
                 "covers_dir": str(self.covers_dir),
                 "error": self.config_error,
             }
+        tag_rules = dict(config.tag_rules)
+        tag_rules.setdefault("year", "{year}")
         return {
             "version": __version__,
             "config_path": str(self.config_path),
@@ -141,7 +145,7 @@ class TagDeckService:
             "delimiter": config.delimiter,
             "default_artist": config.default_artist,
             "extensions": list(config.extensions),
-            "tag_rules": dict(config.tag_rules),
+            "tag_rules": tag_rules,
             "album_mode": next(
                 (
                     mode
@@ -150,6 +154,7 @@ class TagDeckService:
                 ),
                 "custom" if "album" in config.tag_rules else "unset",
             ),
+            "album_template": config.tag_rules.get("album", ""),
             "feature_placement": config.features.placement,
             "covers": self._covers_meta(config),
             "columns": {key: describe_column_spec(spec) for key, spec in config.columns.items()},
@@ -181,6 +186,7 @@ class TagDeckService:
         clear_empty_fields: Any = None,
         feature_placement: Any = None,
         album_mode: Any = None,
+        album_template: Any = None,
         covers: Any = None,
         versions_in_title: Any = None,
     ) -> dict[str, Any]:
@@ -210,12 +216,22 @@ class TagDeckService:
             raise ConfigError("Versions in title must be true or false.")
         if feature_placement is not None and feature_placement not in FEATURE_PLACEMENTS:
             raise ConfigError("Feature placement must be title, artist, or tracker.")
-        album_template: str | None = None
+        if album_mode is not None and album_template is not None:
+            raise ConfigError("Choose either an album preset or a custom album template, not both.")
+        resolved_album_template: str | None = None
         if album_mode is not None:
             if album_mode not in ALBUM_MODE_TEMPLATES:
                 choices = ", ".join(ALBUM_MODE_TEMPLATES)
                 raise ConfigError(f"Album mode must be one of: {choices}.")
-            album_template = ALBUM_MODE_TEMPLATES[album_mode]
+            resolved_album_template = ALBUM_MODE_TEMPLATES[album_mode]
+        elif album_template is not None:
+            if not isinstance(album_template, str):
+                raise ConfigError("Album template must be text.")
+            resolved_album_template = album_template.strip()
+            if not resolved_album_template:
+                raise ConfigError("Album template cannot be empty.")
+            if len(resolved_album_template) > 300:
+                raise ConfigError("Album template is too long (300 characters maximum).")
         clean_covers: dict[str, str] | None = None
         if covers is not None:
             if not isinstance(covers, dict):
@@ -236,7 +252,7 @@ class TagDeckService:
                     raise ConfigError(f"The era {era!r} appears more than once in the cover list.")
                 seen_eras.add(key)
                 try:
-                    load_cover(cover_path)
+                    validate_cover(cover_path)
                 except CoverError as exc:
                     raise ConfigError(f"Cover for era {era!r}: {exc}") from exc
                 clean_covers[era] = cover_path
@@ -247,7 +263,7 @@ class TagDeckService:
             fuzzy_title_threshold=fuzzy_title_threshold,
             clear_empty_fields=clear_empty_fields,
             feature_placement=feature_placement,
-            album_template=album_template,
+            album_template=resolved_album_template,
             covers=clean_covers,
             versions_in_title=versions_in_title,
         )
@@ -288,6 +304,7 @@ class TagDeckService:
                         "key": key,
                         "tracker_label": str(item.get("tracker_label") or "").strip(),
                         "era": str(item.get("era") or "").strip(),
+                        "artist": str(item.get("artist") or "").strip(),
                     }
                 )
             state["cover_scopes"] = clean_scopes
@@ -331,7 +348,7 @@ class TagDeckService:
             }
         state = self._read_state()
         saved_folder = state.get("folder", "")
-        folder = saved_folder or str(self.music_dir)
+        folder = saved_folder
         source = state.get("source", "") or self.config.source
         auto_preview = bool(saved_folder and folder and source and Path(folder).expanduser().is_dir())
         eras: list[str] = []
@@ -341,7 +358,7 @@ class TagDeckService:
         cover_scopes = list(state.get("cover_scopes", []))
         if not cover_scopes:
             cover_scopes = [
-                {"key": key, "tracker_label": "", "era": key}
+                {"key": key, "tracker_label": "", "era": key, "artist": ""}
                 for key in self.config.covers
             ]
         return {
@@ -375,8 +392,50 @@ class TagDeckService:
     # ----------------------------------------------------------------- preview
     def build_preview(self, folder: str, source: str) -> dict[str, Any]:
         return self._build_preview(
-            folder, source, tracker_override=None, manual_matches={}, title_overrides={}
+            folder,
+            source,
+            tracker_override=None,
+            manual_matches={},
+            title_overrides={},
+            restore_manual=True,
         )
+
+    @staticmethod
+    def _tracker_cache_key(source_text: str, config: AppConfig) -> str:
+        """Identify tracker reads that would produce identical parsed rows.
+
+        Matching thresholds, tags, covers, and scan extensions are deliberately
+        absent: changing those does not require reading the tracker again.
+        """
+
+        payload = {
+            "source": source_text,
+            "header_row": config.header_row,
+            "delimiter": config.delimiter,
+            "default_artist": config.default_artist,
+            "columns": {key: asdict(spec) for key, spec in config.columns.items()},
+            "parsing": asdict(config.parsing),
+            "features": asdict(config.features),
+            "skip_rows": [asdict(rule) for rule in config.skip_rows],
+            "era_heading_ignore": list(config.era_heading_ignore),
+            "tab_names": list(config.tab_names),
+            "visible_portions": list(config.visible_portions),
+            "visible_types": list(config.visible_types),
+        }
+        return json.dumps(payload, sort_keys=True, ensure_ascii=False)
+
+    def _load_session_trackers(self, source_text: str, config: AppConfig) -> TrackerData:
+        key = self._tracker_cache_key(source_text, config)
+        tracker = self._tracker_cache.get(key)
+        if tracker is None:
+            tracker = load_trackers(source_text, config)
+            self._tracker_cache.clear()
+            self._tracker_cache[key] = tracker
+        return tracker
+
+    @staticmethod
+    def _manual_scope(folder: str, source: str) -> tuple[str, str]:
+        return os.path.normcase(str(Path(folder).expanduser().resolve())), str(source or "").strip()
 
     def _build_preview(
         self,
@@ -388,6 +447,7 @@ class TagDeckService:
         title_overrides: dict[str, str] | None = None,
         tag_overrides: dict[str, dict[str, str]] | None = None,
         cover_overrides: dict[str, str] | None = None,
+        restore_manual: bool = False,
     ) -> dict[str, Any]:
         config = self.reload_config()
         folder_text = str(folder or "").strip().strip('"')
@@ -400,7 +460,7 @@ class TagDeckService:
         tracker = (
             tracker_override
             if tracker_override is not None
-            else load_trackers(source_text, config)
+            else self._load_session_trackers(source_text, config)
         )
         manual_overrides = dict(manual_matches or {})
         title_overrides_map = dict(title_overrides or {})
@@ -414,6 +474,7 @@ class TagDeckService:
         }
         rows_by_number = {row.row_number: row for row in tracker.rows}
         cover_lookup, cover_warnings = self._load_covers(config)
+        cover_cache: dict[str, CoverImage] = {}
         override_cover_lookup: dict[str, CoverImage] = {}
         override_cover_warnings: list[str] = []
         for file_id, path in list(cover_overrides_map.items()):
@@ -427,8 +488,15 @@ class TagDeckService:
         eras = self._eras_from_tracker(tracker)
         cover_scopes = self._cover_scopes_from_tracker(tracker, config)
         root, audio_paths = scan_audio_files(folder_text, config.extensions)
+        if restore_manual:
+            folder_key, source_key = self._manual_scope(str(root), source_text)
+            for (picked_folder, picked_source, relative), row_number in self._manual_picks.items():
+                if picked_folder == folder_key and picked_source == source_key:
+                    manual_overrides[relative] = row_number
         matcher = TrackerMatcher(tracker, config)
-        managed_keys = list(config.tag_rules.keys())
+        managed_keys = list(config.tag_rules)
+        if "year" not in managed_keys:
+            managed_keys.append("year")
         plan_rows: dict[str, _PlanRow] = {}
         rows: list[dict[str, Any]] = []
         warnings: list[str] = [
@@ -473,6 +541,7 @@ class TagDeckService:
                     managed_keys=managed_keys,
                     config=config,
                     cover_lookup=cover_lookup,
+                    cover_cache=cover_cache,
                     plan_rows=plan_rows,
                     title_override=title_overrides_map.get(relative),
                     tag_overrides=tag_overrides_map.get(relative),
@@ -557,6 +626,12 @@ class TagDeckService:
         title_overrides.pop(file_key, None)
         tag_overrides.pop(file_key, None)
         cover_overrides.pop(file_key, None)
+        folder_key, source_key = self._manual_scope(last["folder"], last["source"])
+        pick_key = (folder_key, source_key, file_key)
+        if row_number is None:
+            self._manual_picks.pop(pick_key, None)
+        else:
+            self._manual_picks[pick_key] = overrides[file_key]
         return self._build_preview(
             last["folder"],
             last["source"],
@@ -616,6 +691,7 @@ class TagDeckService:
             raise PreviewError("That file is not part of the current preview. Build a new preview.")
         config = self.config or self.reload_config()
         managed_keys = set(config.tag_rules)
+        managed_keys.add("year")
         tag_overrides = {key: dict(value) for key, value in last.get("tag_overrides", {}).items()}
         cover_overrides = dict(last.get("cover_overrides", {}))
         if tags is not None:
@@ -874,8 +950,8 @@ class TagDeckService:
         }
 
     # ------------------------------------------------------------------- sending
-    def zip_preview(self, preview_id: str) -> dict[str, Any]:
-        """Zip every audio file in the current preview, preserving relative paths."""
+    def zip_preview(self, preview_id: str, ids: Any = None) -> dict[str, Any]:
+        """Zip selected preview files, or every preview file when ``ids`` is omitted."""
 
         last = self._last
         if last is None or str(preview_id) != last["preview"]["preview_id"]:
@@ -883,6 +959,21 @@ class TagDeckService:
         rows = last["preview"]["rows"]
         if not rows:
             raise SendError("There are no files in this preview to zip.")
+        if ids is None:
+            selected_rows = rows
+        else:
+            if not isinstance(ids, list) or not ids:
+                raise SendError("Select at least one file to zip.")
+            if len(ids) > 100_000:
+                raise SendError("Too many files were selected to zip.")
+            rows_by_id = {row["id"]: row for row in rows}
+            selected_ids: set[str] = set()
+            for raw_id in ids:
+                row_id = str(raw_id)
+                if row_id not in rows_by_id:
+                    raise SendError(f"{row_id!r} is not part of the current preview. Build a new preview first.")
+                selected_ids.add(row_id)
+            selected_rows = [row for row in rows if row["id"] in selected_ids]
         root = Path(last["folder"]).resolve()
         safe_name = "".join(char if char.isalnum() or char in "-_" else "-" for char in (root.name or "TagDeck")).strip("-")
         safe_name = safe_name or "TagDeck"
@@ -896,7 +987,7 @@ class TagDeckService:
         count = 0
         try:
             with zipfile.ZipFile(temp, "w", compression=zipfile.ZIP_STORED) as archive:
-                for row in rows:
+                for row in selected_rows:
                     source = (root / row["relative_path"]).resolve()
                     try:
                         source.relative_to(root)
@@ -1027,7 +1118,13 @@ class TagDeckService:
             if norm in seen:
                 continue
             seen.add(norm)
-            scopes.append({"key": key, "tracker_label": label, "era": row.era})
+            scope = {
+                "key": key,
+                "tracker_label": label,
+                "era": row.era,
+                "artist": label,
+            }
+            scopes.append(scope)
         existing_eras = {_era_key(scope["era"]) for scope in scopes if scope["era"]}
         for key in config.covers:
             norm = _era_key(key)
@@ -1036,17 +1133,17 @@ class TagDeckService:
             if norm in existing_eras:
                 # Legacy bare-era covers are applied as fallbacks to every matching scope.
                 continue
-            scopes.append({"key": key, "tracker_label": "", "era": key})
+            scopes.append({"key": key, "tracker_label": "", "era": key, "artist": ""})
             seen.add(norm)
         return scopes
 
-    def _load_covers(self, config: AppConfig) -> tuple[dict[str, CoverImage], list[str]]:
-        covers: dict[str, CoverImage] = {}
+    def _load_covers(self, config: AppConfig) -> tuple[dict[str, str], list[str]]:
+        covers: dict[str, str] = {}
         warnings: list[str] = []
         base_dir = self.config_path.parent
         for era, raw_path in config.covers.items():
             try:
-                covers[_era_key(era)] = load_cover(raw_path, base_dir=base_dir)
+                covers[_era_key(era)] = str(validate_cover(raw_path, base_dir=base_dir))
             except CoverError as exc:
                 warnings.append(
                     f"Cover skipped for era {era!r}: {exc} Reassign it in Settings → Era covers."
@@ -1062,7 +1159,8 @@ class TagDeckService:
         match: MatchResult,
         managed_keys: list[str],
         config: AppConfig,
-        cover_lookup: dict[str, CoverImage],
+        cover_lookup: dict[str, str],
+        cover_cache: dict[str, CoverImage],
         plan_rows: dict[str, _PlanRow],
         title_override: str | None = None,
         tag_overrides: dict[str, str] | None = None,
@@ -1082,6 +1180,7 @@ class TagDeckService:
         cover_change: CoverImage | None = None
         cover_info: dict[str, Any] = {
             "assigned": False,
+            "embedded": bool(info.cover_sha256),
             "filename": "",
             "mime": "",
             "changed": False,
@@ -1105,10 +1204,20 @@ class TagDeckService:
             tracker_fields["original_title"] = row.title
             fallback_title, fallback_artist, fallback_era = tag_row.title, row.artist, row.era
             if row.era:
+                cover_path = ""
                 if row.tracker_label:
-                    cover = cover_lookup.get(_era_key(_cover_scope_key(row.tracker_label, row.era)))
-                if cover is None:
-                    cover = cover_lookup.get(_era_key(row.era))
+                    cover_path = cover_lookup.get(_era_key(_cover_scope_key(row.tracker_label, row.era)), "")
+                if not cover_path:
+                    cover_path = cover_lookup.get(_era_key(row.era), "")
+                if cover_path:
+                    cover = cover_cache.get(cover_path)
+                    if cover is None:
+                        try:
+                            cover = load_cover(cover_path)
+                        except CoverError:
+                            cover = None
+                        else:
+                            cover_cache[cover_path] = cover
 
         auto_tags = dict(planned)
         effective_overrides: dict[str, str] = {}
@@ -1141,6 +1250,7 @@ class TagDeckService:
             already_matches = info.cover_sha256 == cover.sha256 and info.cover_mime == cover.mime
             cover_info = {
                 "assigned": True,
+                "embedded": bool(info.cover_sha256),
                 "filename": cover.filename,
                 "mime": cover.mime,
                 "changed": not already_matches,
@@ -1195,7 +1305,7 @@ class TagDeckService:
             "cover": cover_info,
             "selectable": selectable,
             "selected": selectable,
-            "up_to_date": bool(match.row is not None and not changes),
+            "up_to_date": bool(match.row is not None and not changes and info.cover_sha256),
         }
         if selectable:
             plan_rows[relative] = _PlanRow(

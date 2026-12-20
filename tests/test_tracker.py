@@ -168,6 +168,47 @@ def test_skip_rows_can_remove_shifted_section_banners():
     assert tracker.total_rows == 4 and tracker.skipped_rows == 2
 
 
+def test_session_headings_do_not_replace_the_current_real_era(tmp_path, write_csv):
+    config = load_config(project_root() / "config.toml")
+    headers = ["Era 1 OG File(s)", "Name", "Notes", "Track Length", "Available Length", "Type"]
+    sheet = write_csv(
+        [
+            {"Era 1 OG File(s)": "Start Era", "Name": "First Song", "Notes": "OG Filename: first song", "Track Length": "2:00", "Available Length": "OG File", "Type": "Throwaway"},
+            {"Era 1 OG File(s)": "", "Name": "4L with us\n(4L [V1])\n℗ 2021", "Notes": "(Late February 2021) (Recording begins)", "Track Length": "", "Available Length": "", "Type": ""},
+            {"Era 1 OG File(s)": "", "Name": "Second Song", "Notes": "OG Filename: second song", "Track Length": "2:10", "Available Length": "OG File", "Type": "Throwaway"},
+            {"Era 1 OG File(s)": "", "Name": "May Sessions", "Notes": "(May 1, 2021) (Beginning of May)", "Track Length": "", "Available Length": "", "Type": ""},
+            {"Era 1 OG File(s)": "", "Name": "Third Song", "Notes": "OG Filename: third song", "Track Length": "2:20", "Available Length": "OG File", "Type": "Throwaway"},
+            {"Era 1 OG File(s)": "", "Name": "Up 2 Më [V1]\n℗ 2021", "Notes": "(May 16, 2021) (Recording begins)", "Track Length": "", "Available Length": "", "Type": ""},
+            {"Era 1 OG File(s)": "", "Name": "Beginning of DANGEROUS SUMMER", "Notes": "(May 24, 2025) (Teaser)", "Track Length": "", "Available Length": "", "Type": ""},
+            {"Era 1 OG File(s)": "", "Name": "Fourth Song", "Notes": "OG Filename: fourth song", "Track Length": "2:30", "Available Length": "OG File", "Type": "Throwaway"},
+        ],
+        headers=headers,
+        name="session-headings.csv",
+    )
+    tracker = parse_tracker_csv(
+        sheet.read_text(encoding="utf-8"),
+        source=str(sheet),
+        resolved_source=str(sheet),
+        config=config,
+    )
+    by_title = {row.title: row for row in tracker.rows}
+    assert set(by_title) == {"First Song", "Second Song", "Third Song", "Fourth Song"}
+    assert by_title["First Song"].era == "Start Era"
+    assert by_title["Second Song"].era == "4L with us"
+    assert by_title["Third Song"].era == "4L with us"
+    assert by_title["Fourth Song"].era == "Up 2 Më [V1]"
+
+    # The ignore list is configurable for trackers that use a different style.
+    without_ignores = replace(config, era_heading_ignore=())
+    raw = parse_tracker_csv(
+        sheet.read_text(encoding="utf-8"),
+        source=str(sheet),
+        resolved_source=str(sheet),
+        config=without_ignores,
+    )
+    assert "May Sessions" in {row.era for row in raw.rows}
+
+
 def test_missing_title_column_explains_mapping_problem(tmp_path):
     config = parse_config(BASE_CONFIG)
     bad_config = replace(config, columns={"title": config.columns["title"]})

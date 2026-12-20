@@ -3,7 +3,6 @@
 
   const NS = "http://www.w3.org/2000/svg";
   const FILTERS = new Set(["all", "ready", "up_to_date", "review", "unmatched"]);
-  const ALBUM_MODES = new Set(["era", "era_sessions", "unreleased", "year"]);
   const TAG_FIELD_LABELS = {
     title: "Title", artist: "Artist", album: "Album", album_artist: "Album artist",
     genre: "Genre", year: "Year", track_number: "Track number", track_total: "Track total",
@@ -129,25 +128,21 @@
 
   function mergeCoverScopes(...lists) {
     const result = [];
-    const seen = new Map();
+    const seen = new Set();
     for (const list of lists) {
       for (const raw of list || []) {
         if (!raw || typeof raw.key !== "string") continue;
         const key = raw.key.trim().replace(/\s+/g, " ");
         const norm = eraKey(key);
         if (!key) continue;
-        if (seen.has(norm)) {
-          const existing = seen.get(norm);
-          if (!existing.tracker_label && raw.tracker_label) existing.tracker_label = String(raw.tracker_label);
-          if (!existing.era && raw.era) existing.era = String(raw.era);
-          continue;
-        }
+        if (seen.has(norm)) continue;
         const scope = {
           key,
           tracker_label: String(raw.tracker_label || ""),
           era: String(raw.era || ""),
+          artist: String(raw.artist || ""),
         };
-        seen.set(norm, scope);
+        seen.add(norm);
         result.push(scope);
       }
     }
@@ -156,7 +151,7 @@
 
   function coverScopesFromConfigKeys(meta) {
     return (meta && Array.isArray(meta.covers) ? meta.covers : [])
-      .map((item) => ({ key: String(item.era || ""), tracker_label: "", era: "" }))
+      .map((item) => ({ key: String(item.era || ""), tracker_label: "", era: "", artist: "" }))
       .filter((item) => item.key);
   }
 
@@ -408,14 +403,14 @@
       state.filter = "all";
       state.search = "";
       els.searchInput.value = "";
-      state.selected = new Set(preview.rows.filter((row) => row.selectable).map((row) => row.id));
+      state.selected = new Set(preview.rows.map((row) => row.id));
       const firstReady = preview.rows.find((row) => row.selectable);
       state.activeId = (firstReady || preview.rows[0] || {}).id || null;
     } else {
       if (!FILTERS.has(state.filter)) state.filter = "all";
       const keep = selection || state.selected;
       state.selected = new Set(
-        [...keep].filter((id) => preview.rows.some((row) => row.id === id && row.selectable))
+        [...keep].filter((id) => preview.rows.some((row) => row.id === id))
       );
       state.activeId = preview.rows.some((row) => row.id === activeId)
         ? activeId
@@ -604,11 +599,10 @@
     const rows = getFilteredRows();
     const fragment = document.createDocumentFragment();
     for (const row of rows) {
-      const checked = row.selectable && state.selected.has(row.id);
+      const checked = state.selected.has(row.id);
       const checkbox = el("input", {
         type: "checkbox",
         "aria-label": `Select ${row.filename}`,
-        disabled: !row.selectable,
       });
       checkbox.checked = checked;
       checkbox.addEventListener("change", () => {
@@ -698,16 +692,16 @@
       els.masterCheckbox.indeterminate = false;
       return;
     }
-    const selectable = getFilteredRows().filter((row) => row.selectable);
-    const selected = selectable.filter((row) => state.selected.has(row.id)).length;
-    els.masterCheckbox.disabled = selectable.length === 0;
-    els.masterCheckbox.checked = selectable.length > 0 && selected === selectable.length;
-    els.masterCheckbox.indeterminate = selected > 0 && selected < selectable.length;
+    const visible = getFilteredRows();
+    const selected = visible.filter((row) => state.selected.has(row.id)).length;
+    els.masterCheckbox.disabled = visible.length === 0;
+    els.masterCheckbox.checked = visible.length > 0 && selected === visible.length;
+    els.masterCheckbox.indeterminate = selected > 0 && selected < visible.length;
   }
 
   function toggleAllVisible(checked) {
-    const selectable = getFilteredRows().filter((row) => row.selectable);
-    for (const row of selectable) {
+    const visible = getFilteredRows();
+    for (const row of visible) {
       if (checked) state.selected.add(row.id);
       else state.selected.delete(row.id);
     }
@@ -936,7 +930,10 @@
         el("span", { class: "cover-state", text: row.cover.changed ? "Will be embedded" : "Embedded" })
       ));
     } else if (tracker && tracker.era) {
-      fragment.push(el("div", { class: "cover-note is-muted" }, icon("image"), el("span", { text: "No cover assigned for this era." })));
+      const coverText = row.cover && row.cover.embedded
+        ? "No era cover assigned; keeping this file’s existing cover."
+        : "No era cover assigned and this file has no embedded cover. Not up to date.";
+      fragment.push(el("div", { class: "cover-note is-muted" }, icon("image"), el("span", { text: coverText })));
     }
 
     let cardClass = "match-card";
@@ -1022,10 +1019,13 @@
       );
       fragment.push(el("div", { class: "inspector-section" }, sectionHead, diffList));
     } else if (tracker && row.up_to_date) {
+      const upToDateText = row.cover && row.cover.assigned
+        ? "Already matches the tracker and its assigned era cover. There is nothing to write for this file."
+        : "Already matches the tracker and keeps its existing embedded cover. No cover change is assigned.";
       fragment.push(el("div", { class: "inspector-section" },
         sectionHead,
         el("div", { class: "up-to-date-note" }, icon("check-circle"),
-          el("span", { text: "Already matches the tracker and its assigned era cover. There is nothing to write for this file." })
+          el("span", { text: upToDateText })
         )
       ));
     }
@@ -1136,7 +1136,7 @@
         return;
       }
       if (!chosen.path) return;
-      const checked = await callBridge("cover_preview", chosen.path);
+      const checked = await callBridge("cover_preview", chosen.path, true);
       if (!checked || !checked.ok) {
         editorError((checked && checked.error) || "That cover image could not be read.");
         return;
@@ -1174,9 +1174,8 @@
       const preview = res.preview;
       const newRow = preview.rows.find((item) => item.id === row.id) || null;
       const selection = new Set(
-        [...previousSelection].filter((id) => preview.rows.some((item) => item.id === id && item.selectable))
+        [...previousSelection].filter((id) => preview.rows.some((item) => item.id === id))
       );
-      if (newRow && newRow.selectable) selection.add(row.id);
       state.preview = preview;
       state.meta = preview.meta || state.meta;
       state.eras = Array.isArray(preview.eras) ? preview.eras : state.eras;
@@ -1251,8 +1250,7 @@
     }
     const preview = res.preview;
     const newRow = preview.rows.find((row) => row.id === fileId) || null;
-    let selection = new Set([...previousSelection].filter((id) => preview.rows.some((row) => row.id === id && row.selectable)));
-    if (newRow && newRow.selectable && rowNumber !== null) selection.add(fileId);
+    const selection = new Set([...previousSelection].filter((id) => preview.rows.some((row) => row.id === id)));
     state.preview = preview;
     state.meta = preview.meta || state.meta;
     state.eras = Array.isArray(preview.eras) ? preview.eras : state.eras;
@@ -1278,8 +1276,6 @@
     const previousSelection = new Set(state.selected);
     const previousFilter = state.filter;
     const previousSearch = state.search;
-    const previousRow = state.preview.rows.find((row) => row.id === fileId);
-    const wasSelectable = !!(previousRow && previousRow.selectable);
     state.manualBusy = true;
     updateControls();
     updateStatusUi();
@@ -1295,9 +1291,8 @@
     const preview = res.preview;
     const newRow = preview.rows.find((row) => row.id === fileId) || null;
     const selection = new Set(
-      [...previousSelection].filter((id) => preview.rows.some((row) => row.id === id && row.selectable))
+      [...previousSelection].filter((id) => preview.rows.some((row) => row.id === id))
     );
-    if (newRow && newRow.selectable && wasSelectable) selection.add(fileId);
     state.preview = preview;
     state.meta = preview.meta || state.meta;
     state.eras = Array.isArray(preview.eras) ? preview.eras : state.eras;
@@ -1320,27 +1315,34 @@
 
   function updateApplyBar() {
     if (!state.preview) return;
-    const selectedRows = state.preview.rows.filter((row) => row.selectable && state.selected.has(row.id));
+    const selectedForZip = state.preview.rows.filter((row) => state.selected.has(row.id));
+    const selectedRows = selectedForZip.filter((row) => row.selectable);
     const changeCount = selectedRows.reduce((total, row) => total + row.changes.length, 0);
     const stale = state.stale;
     els.applyStatus.replaceChildren(el("i"), document.createTextNode(stale ? "Preview needs refresh" : "Preview only"));
     els.applyStatus.classList.toggle("is-warning", stale);
-    if (stale) {
-      els.applySummary.textContent = "Build a new preview to continue";
-      els.applyNote.textContent = "Your current preview is out of date.";
-    } else if (selectedRows.length) {
+    if (selectedRows.length) {
       els.applySummary.replaceChildren(
-        el("strong", { text: `${selectedRows.length} file${selectedRows.length === 1 ? "" : "s"}` }),
-        document.createTextNode(` · ${changeCount} change${changeCount === 1 ? "" : "s"} selected`)
+        el("strong", { text: `${selectedForZip.length} selected for Zip & send` }),
+        document.createTextNode(` · ${selectedRows.length} ready to write · ${changeCount} change${changeCount === 1 ? "" : "s"}`)
       );
       els.applyNote.textContent = "Nothing is written until you confirm.";
+    } else if (selectedForZip.length) {
+      els.applySummary.replaceChildren(
+        el("strong", { text: `${selectedForZip.length} selected for Zip & send` }),
+        document.createTextNode(" · no tag changes to write")
+      );
+      els.applyNote.textContent = "Only ready files need a tag write.";
     } else {
-      els.applySummary.textContent = "No files selected — choose ready rows to write";
-      els.applyNote.textContent = "Unmatched files are skipped.";
+      els.applySummary.textContent = "No files selected — tick songs to Zip & send or ready rows to write";
+      els.applyNote.textContent = "Unready files are skipped when writing tags.";
+    }
+    if (stale) {
+      els.applyNote.textContent = "Write tags is paused until you rebuild. Convert all and Zip & send still use this preview.";
     }
     els.applyBtn.disabled = stale || state.loading || state.manualBusy || state.converting || !!state.configError || selectedRows.length === 0;
-    els.convertBtn.disabled = stale || state.loading || state.manualBusy || state.converting || !!state.configError || !state.preview || state.preview.rows.length === 0;
-    els.sendBtn.disabled = stale || state.loading || state.manualBusy || state.converting || !!state.configError || !state.preview || state.preview.rows.length === 0;
+    els.convertBtn.disabled = state.loading || state.manualBusy || state.converting || !!state.configError || !state.preview || state.preview.rows.length === 0;
+    els.sendBtn.disabled = state.loading || state.manualBusy || state.converting || !!state.configError || !state.preview || selectedForZip.length === 0;
     els.applyBtnLabel.textContent = selectedRows.length && !stale
       ? `Write ${selectedRows.length} file${selectedRows.length === 1 ? "" : "s"}`
       : "Write tags";
@@ -1447,7 +1449,7 @@
         return;
       }
       if (res.preview) {
-        installPreview(res.preview, { resetView: false, activeId: previousActive, selection: [] });
+        installPreview(res.preview, { resetView: false, activeId: previousActive });
       } else {
         state.preview = null;
         state.selected = new Set();
@@ -1523,9 +1525,12 @@
   // --------------------------------------------------------------- zip & send
 
   function openSendDialog() {
-    if (!state.preview || state.stale || state.loading || state.manualBusy || state.converting) return;
+    if (!state.preview || state.loading || state.manualBusy || state.converting) return;
     const preview = state.preview;
     const previewId = preview.preview_id;
+    const selectedRows = preview.rows.filter((row) => state.selected.has(row.id));
+    const selectedIds = selectedRows.map((row) => row.id);
+    if (!selectedIds.length) return;
     let zipInfo = null;
     let targets = [];
     let selectedTarget = "";
@@ -1539,7 +1544,7 @@
     const openFolderButton = el("button", { class: "button subtle small", type: "button" }, icon("folder"), el("span", { text: "Open exports folder" }));
     const sendButton = el("button", { class: "button primary", type: "button" }, icon("link"), el("span", { text: "Send zip" }));
     const zipName = el("strong", { class: "send-zip-name", text: "Preparing zip…" });
-    const zipMeta = el("span", { class: "send-zip-meta", text: `${preview.rows.length} file${preview.rows.length === 1 ? "" : "s"} in this preview` });
+    const zipMeta = el("span", { class: "send-zip-meta", text: `${selectedRows.length} selected file${selectedRows.length === 1 ? "" : "s"}` });
     const zipPath = el("code", { class: "send-zip-path", text: "" });
     const targetList = el("div", { class: "send-target-list" });
     const statusLine = el("div", { class: "send-status", hidden: true });
@@ -1607,7 +1612,7 @@
       zipPath.textContent = "";
       zipInfo = null;
       setBusy(true);
-      const res = await callBridge("zip_preview", previewId);
+      const res = await callBridge("zip_preview", previewId, selectedIds);
       if (!res || !res.ok) {
         setBusy(false);
         zipName.textContent = "Zip could not be created";
@@ -1649,7 +1654,7 @@
     });
 
     const body = el("div", { class: "modal-body" },
-      el("p", { class: "confirm-intro", text: `Create one zip of the ${preview.rows.length} file${preview.rows.length === 1 ? "" : "s"} in this preview, then send that archive to an online device using Tailscale Taildrop.` }),
+      el("p", { class: "confirm-intro", text: `Create one zip of the ${selectedRows.length} selected file${selectedRows.length === 1 ? "" : "s"}, then send that archive to an online device using Tailscale Taildrop.` }),
       el("div", { class: "send-zip-card" }, icon("file"), el("div", { class: "send-zip-copy" }, zipName, zipMeta), zipPath),
       el("div", { class: "form-label send-target-heading", text: "Send to" }),
       targetList,
@@ -1664,7 +1669,7 @@
       el("div", { class: "modal-footer-actions" }, cancelButton, sendButton)
     );
     dialog = el("dialog", { class: "modal send-dialog", "aria-labelledby": "sendTitle" },
-      modalHeader("Zip & send", "Send with Taildrop", "Pack the files in this preview into one archive on your Tailscale network.", closeButton),
+      modalHeader("Zip & send", "Send with Taildrop", "Pack the selected files into one archive on your Tailscale network.", closeButton),
       body, footer
     );
     dialog.querySelector("h2").id = "sendTitle";
@@ -1677,7 +1682,7 @@
   // --------------------------------------------------------------- conversion
 
   function openConvertDialog() {
-    if (!state.preview || state.stale || state.loading || state.manualBusy || state.converting) return;
+    if (!state.preview || state.loading || state.manualBusy || state.converting) return;
     const preview = state.preview;
     const fileCount = preview.rows.length;
     if (!fileCount) return;
@@ -1958,13 +1963,13 @@
       const key = String(cover.era || "");
       if (!key) continue;
       if (coverScopes.some((scope) => eraKey(scope.key) === eraKey(key) || (scope.era && eraKey(scope.era) === eraKey(key)))) continue;
-      coverScopes.push({ key, tracker_label: "", era: "" });
+      coverScopes.push({ key, tracker_label: "", era: "", artist: "" });
     }
     const draft = {
       length_tolerance_seconds: Number(meta.length_tolerance_seconds),
       fuzzy_title_threshold: Number(meta.fuzzy_title_threshold),
       clear_empty_fields: !!meta.clear_empty_fields,
-      album_mode: ALBUM_MODES.has(meta.album_mode) ? meta.album_mode : "custom",
+      album_template: String(meta.album_template || (meta.tag_rules && meta.tag_rules.album) || ""),
       feature_placement: ["title", "artist", "tracker"].includes(meta.feature_placement) ? meta.feature_placement : "title",
       versions_in_title: !!meta.versions_in_title,
       covers: {},
@@ -2007,45 +2012,72 @@
     dialog.querySelector("h2").id = "settingsTitle";
     wireDialog(dialog, { canClose: () => !busy });
 
-    // --- Tag layout: album mode
-    const sampleEra = (state.eras && state.eras[0]) || (coverScopes.find((scope) => scope.era) || {}).era || "Era";
-    const albumSelect = el("select", { class: "select-field", id: "settingAlbumMode" });
-    const albumPresets = [
-      ["era", "Tracker era — {era}"],
-      ["era_sessions", "Era Sessions — {era} Sessions"],
-      ["unreleased", "Unreleased"],
-      ["year", "Year — {year}"],
-    ];
-    if (!ALBUM_MODES.has(meta.album_mode)) {
-      albumSelect.append(el("option", { value: "custom", text: "Custom template (config.toml)" }));
-    }
-    for (const [value, label] of albumPresets) albumSelect.append(el("option", { value, text: label }));
-    albumSelect.value = draft.album_mode;
+    // --- Tag layout: album template
+    const sampleTrackerRow = ((state.preview && state.preview.rows) || []).find((row) => row.tracker) || null;
+    const sampleFields = (sampleTrackerRow && sampleTrackerRow.tracker && sampleTrackerRow.tracker.fields) || {};
+    const sampleEra = (sampleTrackerRow && sampleTrackerRow.tracker && sampleTrackerRow.tracker.era)
+      || (state.eras && state.eras[0]) || (coverScopes.find((scope) => scope.era) || {}).era || "Era";
+    const sampleContext = {
+      era: sampleEra,
+      album: sampleFields.album || sampleEra,
+      year: sampleFields.year || "2026",
+      title: sampleFields.title || "Song",
+      artist: sampleFields.artist || meta.default_artist || "Artist",
+      genre: sampleFields.genre || "Genre",
+      comment: sampleFields.comment || "Comment",
+      composer: sampleFields.composer || "Writer",
+    };
+    const albumPresets = ["{era}", "{era} Sessions", "{year}", "{year} Sessions", "Unreleased"];
+    const albumInput = el("input", {
+      class: "album-template-field",
+      id: "settingAlbumTemplate",
+      type: "text",
+      spellcheck: "false",
+      autocomplete: "off",
+      placeholder: "{era} Sessions",
+      list: "albumTemplatePresets",
+      value: draft.album_template,
+      "aria-label": "Album template",
+    });
+    const albumDatalist = el("datalist", { id: "albumTemplatePresets" },
+      ...albumPresets.map((preset) => el("option", { value: preset }))
+    );
+    const albumPresetButtons = el("div", { class: "album-preset-buttons", "aria-label": "Album template presets" },
+      ...albumPresets.map((preset) => el("button", {
+        class: "album-preset",
+        type: "button",
+        text: preset,
+        onclick: () => {
+          albumInput.value = preset;
+          updateAlbumHint();
+          albumInput.focus();
+        },
+      }))
+    );
     const albumHint = el("p", { class: "album-hint" });
     function updateAlbumHint() {
-      if (draft.album_mode === "era") {
-        albumHint.replaceChildren(document.createTextNode("Album becomes the tracker era exactly: "), el("code", { text: sampleEra }), document.createTextNode("."));
-      } else if (draft.album_mode === "era_sessions") {
-        albumHint.replaceChildren(document.createTextNode("Album becomes "), el("code", { text: `${sampleEra} Sessions` }), document.createTextNode("."));
-      } else if (draft.album_mode === "unreleased") {
-        albumHint.replaceChildren(document.createTextNode("Album becomes "), el("code", { text: "Unreleased" }), document.createTextNode(" for every matched track."));
-      } else if (draft.album_mode === "year") {
-        albumHint.textContent = "Album uses the tracker’s {year}. If the sheet has no year for a track, the Album tag is left alone unless Clear blank fields is on.";
-      } else {
-        albumHint.replaceChildren(document.createTextNode("Album uses the custom template in config.toml: "), el("code", { text: meta.tag_rules.album || "not set" }));
+      draft.album_template = albumInput.value.trim();
+      if (!draft.album_template) {
+        albumHint.textContent = "Type the Album label you want. Use {era} or {year}, or pick a preset below.";
+        return;
       }
+      const example = draft.album_template.replace(/\{([a-z_]+)\}/g, (match, field) => (
+        Object.prototype.hasOwnProperty.call(sampleContext, field) ? sampleContext[field] : match
+      ));
+      albumHint.replaceChildren(
+        document.createTextNode("Example for this tracker: "),
+        el("code", { text: example }),
+        document.createTextNode(". Placeholders include {era}, {year}, {album}, {title}, and {artist}.")
+      );
     }
     updateAlbumHint();
-    albumSelect.addEventListener("change", () => {
-      draft.album_mode = albumSelect.value;
-      updateAlbumHint();
-    });
+    albumInput.addEventListener("input", updateAlbumHint);
     const albumRow = el("div", { class: "form-row" },
       el("div", {},
-        el("label", { class: "form-label", for: "settingAlbumMode", text: "Album label" }),
-        el("span", { class: "form-help", text: "Pick what the Album tag should say." })
+        el("label", { class: "form-label", for: "settingAlbumTemplate", text: "Album label template" }),
+        el("span", { class: "form-help", text: "Type the Album tag you want. Match placeholders and punctuation exactly." })
       ),
-      albumSelect
+      el("div", { class: "album-template-control" }, albumInput, albumDatalist)
     );
 
     // --- Tag layout: features
@@ -2109,7 +2141,7 @@
     const layoutSection = el("section", { class: "settings-section" },
       el("h3", { class: "settings-section-title" }, icon("disc"), el("span", { text: "Album and features" })),
       el("p", { class: "settings-section-desc", text: "These choices change the main tag templates without touching your column mappings." }),
-      albumRow, albumHint,
+      albumRow, albumPresetButtons, albumHint,
       el("div", { class: "form-row", style: "display:block;padding-top:10px" },
         el("span", { class: "form-label", text: "Show featured artists" }),
         el("span", { class: "form-help", text: "Choose one placement. Features are not duplicated." }),
@@ -2121,9 +2153,16 @@
 
     // --- Covers
     const coverScroll = el("div", { class: "cover-list-scroll" });
+    const coverRows = new Map();
+    const thumbCache = new Map();
+    const coverUsedKeys = new Set();
+    for (const row of (state.preview && state.preview.rows) || []) {
+      if (!row.tracker || !row.tracker.era) continue;
+      coverUsedKeys.add(eraKey(trackerEraScopeKey(row.tracker)));
+    }
     const coverSection = el("section", { class: "settings-section" },
       el("h3", { class: "settings-section-title" }, icon("image"), el("span", { text: "Era covers" })),
-      el("p", { class: "settings-section-desc", text: "Assign a JPG or PNG to an era, or use From tracker to pull the era's cover from that tracker's Art tab. Eras used by songs in the current preview are pinned at the top. With mixed trackers the key includes the artist, so shared era names stay separate." }),
+      el("p", { class: "settings-section-desc", text: "Assign a JPG or PNG to an era, or use From tracker to pull the era's cover from that tracker's Art tab. Eras are grouped by artist. Eras used by songs in the current preview are pinned at the top." }),
       el("div", { class: "app-folder-row" },
         el("span", { class: "form-help", text: "App cover folder", title: state.meta.covers_dir || "" }),
         el("code", { text: state.meta.covers_dir || "" }),
@@ -2143,17 +2182,24 @@
         return;
       }
       if (!chosen.path) return;
-      const preview = await callBridge("cover_preview", chosen.path);
+      const preview = await callBridge("cover_preview", chosen.path, true);
       if (!preview || !preview.ok) {
         setError((preview && preview.error) || "That cover image could not be read.");
         return;
       }
+      thumbCache.set(chosen.path, preview.data_uri);
       draft.covers[scopeKey] = chosen.path;
-      if (dialog.isConnected) renderCoverRows();
+      if (dialog.isConnected) refreshCoverRow(scopeKey);
     }
     function loadThumb(path, thumb, scopeKey) {
-      callBridge("cover_preview", path).then((res) => {
+      const cached = thumbCache.get(path);
+      if (cached) {
+        thumb.replaceChildren(el("img", { src: cached, alt: "" }));
+        return;
+      }
+      callBridge("cover_preview", path, true).then((res) => {
         if (res && res.ok && thumb.isConnected && (draft.covers[scopeKey] || "") === path) {
+          thumbCache.set(path, res.data_uri);
           thumb.replaceChildren(el("img", { src: res.data_uri, alt: "" }));
         }
       });
@@ -2175,72 +2221,100 @@
         return;
       }
       draft.covers[scopeKey] = res.path;
-      renderCoverRows();
+      refreshCoverRow(scopeKey);
+    }
+    function refreshCoverRow(scopeKey) {
+      const scope = coverScopes.find((item) => item.key === scopeKey);
+      const previous = coverRows.get(scopeKey);
+      if (!scope || !previous || !previous.isConnected) return;
+      const next = buildCoverRow(scope, coverUsedKeys.has(eraKey(scope.key)));
+      previous.replaceWith(next);
+    }
+    function buildCoverRow(scope, inPreview = false) {
+      const scopeKey = scope.key;
+      const path = draft.covers[scopeKey] || "";
+      const thumb = el("div", { class: "cover-thumb" }, icon("image"));
+      if (path) loadThumb(path, thumb, scopeKey);
+      const chooseButton = el("button", {
+        class: "button subtle small", type: "button", text: path ? "Change" : "Choose…",
+        onclick: () => chooseCover(scopeKey),
+      });
+      const trackerButton = el("button", {
+        class: "button subtle small", type: "button", text: "From tracker",
+        title: "Pull this era's cover from the tracker's Art tab",
+        onclick: (event) => pullCover(scopeKey, event.currentTarget),
+      });
+      const removeButton = path
+        ? el("button", {
+            class: "button ghost-danger small", type: "button", text: "Remove",
+            onclick: () => {
+              delete draft.covers[scopeKey];
+              refreshCoverRow(scopeKey);
+            },
+          })
+        : null;
+      const meta = [
+        el("span", { class: "cover-era", title: scopeKey, text: scopeKey }),
+        el("span", { class: `cover-file${path ? " is-set" : ""}`, title: path || "", text: path ? baseName(path) : "No cover assigned" }),
+      ];
+      if (inPreview) {
+        meta.push(el("span", {
+          class: "cover-preview-badge",
+          title: "This era is used by a song in the current preview",
+          text: "In preview",
+        }));
+      }
+      const row = el("div", { class: "cover-row" },
+        thumb,
+        el("div", { class: "cover-meta" }, ...meta),
+        el("div", { class: "cover-actions" }, trackerButton, chooseButton, removeButton)
+      );
+      coverRows.set(scopeKey, row);
+      return row;
     }
     function renderCoverRows() {
       if (!coverScopes.length) {
         coverScroll.replaceChildren(el("div", { class: "cover-none", text: "No eras loaded yet. Build a preview once and TagDeck will list every era from your trackers here. You can also add [covers] entries in config.toml." }));
         return;
       }
-      const usedKeys = new Set();
-      for (const row of (state.preview && state.preview.rows) || []) {
-        if (row.tracker && row.tracker.era) usedKeys.add(eraKey(trackerEraScopeKey(row.tracker)));
-      }
-      const rows = coverScopes.map((scope) => {
-        const scopeKey = scope.key;
-        const path = draft.covers[scopeKey] || "";
-        const thumb = el("div", { class: "cover-thumb" }, icon("image"));
-        if (path) loadThumb(path, thumb, scopeKey);
-        const chooseButton = el("button", {
-          class: "button subtle small", type: "button", text: path ? "Change" : "Choose…",
-          onclick: () => chooseCover(scopeKey),
-        });
-        const trackerButton = el("button", {
-          class: "button subtle small", type: "button", text: "From tracker",
-          title: "Pull this era's cover from the tracker's Art tab",
-          onclick: (event) => pullCover(scopeKey, event.currentTarget),
-        });
-        const removeButton = path
-          ? el("button", {
-              class: "button ghost-danger small", type: "button", text: "Remove",
-              onclick: () => {
-                delete draft.covers[scopeKey];
-                renderCoverRows();
-              },
-            })
-          : null;
-        return el("div", { class: "cover-row" },
-          thumb,
-          el("div", { class: "cover-meta" },
-            el("span", { class: "cover-era", title: scopeKey, text: scopeKey }),
-            el("span", { class: `cover-file${path ? " is-set" : ""}`, title: path || "", text: path ? baseName(path) : "No cover assigned" })
-          ),
-          el("div", { class: "cover-actions" }, trackerButton, chooseButton, removeButton)
-        );
-      });
-      const usedRows = [];
-      const otherRows = [];
-      rows.forEach((row, index) => {
-        const scope = coverScopes[index];
-        (usedKeys.has(eraKey(scope.key)) ? usedRows : otherRows).push(row);
-      });
+      coverRows.clear();
+      const entries = coverScopes.map((scope) => ({ scope, row: null }));
+      const usedEntries = entries
+        .filter((entry) => coverUsedKeys.has(eraKey(entry.scope.key)))
+        .sort((a, b) => (
+          String(a.scope.artist || a.scope.tracker_label || "").localeCompare(String(b.scope.artist || b.scope.tracker_label || ""))
+          || String(a.scope.era || a.scope.key).localeCompare(String(b.scope.era || b.scope.key))
+        ));
+      const otherEntries = entries.filter((entry) => !coverUsedKeys.has(eraKey(entry.scope.key)));
+      for (const entry of otherEntries) entry.row = buildCoverRow(entry.scope);
       const groups = [];
-      if (usedRows.length) {
+      if (usedEntries.length) {
         groups.push(el("section", { class: "cover-group is-in-use" },
           el("div", { class: "cover-group-title" },
             el("strong", { text: "In this preview" }),
-            el("span", { text: `${usedRows.length} era${usedRows.length === 1 ? "" : "s"} from your matched songs` })
+            el("span", { text: `${usedEntries.length} era${usedEntries.length === 1 ? "" : "s"} from your matched songs` })
           ),
-          el("div", { class: "cover-group-rows" }, ...usedRows)
+          el("div", { class: "cover-group-rows" }, ...usedEntries.map((entry) => {
+            entry.row = buildCoverRow(entry.scope, true);
+            return entry.row;
+          }))
         ));
       }
-      if (otherRows.length) {
-        groups.push(el("section", { class: "cover-group" },
-          el("div", { class: "cover-group-title" },
-            el("strong", { text: usedRows.length ? "Other eras" : "All eras" }),
-            el("span", { text: `${otherRows.length} more` })
+      const byArtist = new Map();
+      for (const entry of otherEntries) {
+        const artist = String(entry.scope.artist || entry.scope.tracker_label || "Custom / other");
+        if (!byArtist.has(artist)) byArtist.set(artist, []);
+        byArtist.get(artist).push(entry);
+      }
+      for (const artist of [...byArtist.keys()].sort((a, b) => a.localeCompare(b))) {
+        const artistEntries = byArtist.get(artist);
+        groups.push(el("section", { class: "cover-artist-block", "aria-label": `${artist} era covers` },
+          el("div", { class: "cover-artist-heading" },
+            el("span", { class: "cover-artist-kicker", text: "Artist" }),
+            el("strong", { text: artist }),
+            el("span", { class: "cover-artist-count", text: `${artistEntries.length} era${artistEntries.length === 1 ? "" : "s"}` })
           ),
-          el("div", { class: "cover-group-rows" }, ...otherRows)
+          el("div", { class: "cover-group-rows" }, ...artistEntries.map((entry) => entry.row))
         ));
       }
       coverScroll.replaceChildren(el("div", { class: "cover-list" }, ...groups));
@@ -2346,7 +2420,8 @@
       saveButton.disabled = value;
       reloadButton.disabled = value;
       openConfigButton.disabled = value;
-      albumSelect.disabled = value;
+      albumInput.disabled = value;
+      albumPresetButtons.querySelectorAll("button").forEach((button) => { button.disabled = value; });
       saveButton.textContent = value ? "Saving…" : "Save & rebuild preview";
     }
 
@@ -2365,6 +2440,11 @@
         thresholdInput.focus();
         return;
       }
+      if (!albumInput.value.trim()) {
+        setError("Album template cannot be empty.");
+        albumInput.focus();
+        return;
+      }
       const covers = {};
       for (const [scopeKey, path] of Object.entries(draft.covers)) {
         if (path) covers[scopeKey] = path;
@@ -2374,10 +2454,10 @@
         fuzzy_title_threshold: threshold,
         clear_empty_fields: clearInput.checked,
         feature_placement: draft.feature_placement,
+        album_template: albumInput.value.trim(),
         versions_in_title: draft.versions_in_title,
         covers,
       };
-      if (ALBUM_MODES.has(draft.album_mode)) payload.album_mode = draft.album_mode;
       setBusy(true);
       const res = await callBridge("update_settings", payload);
       if (!dialog.isConnected) return;
@@ -2399,7 +2479,7 @@
     });
 
     dialog.showModal();
-    setTimeout(() => albumSelect.focus(), 50);
+    setTimeout(() => albumInput.focus(), 50);
   }
 
   function openBrokenConfigDialog() {

@@ -2556,6 +2556,68 @@ dialog.artistgrid-dialog {
   background: #eff5e2;
 }
 
+.album-template-control {
+  min-width: 260px;
+}
+
+.album-template-field {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  color: #334431;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  border: 1px solid #d9dfd2;
+  border-radius: 9px;
+  outline: 0;
+  background: #f7f8f3;
+}
+
+.album-template-field:focus {
+  border-color: #9dbb68;
+  box-shadow: 0 0 0 3px rgba(168, 209, 81, 0.15);
+}
+
+.album-template-field:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.album-preset-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: -2px 0 7px;
+}
+
+.album-preset {
+  padding: 3px 7px;
+  color: #536340;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.25;
+  cursor: pointer;
+  border: 1px solid #dbe5ce;
+  border-radius: 999px;
+  background: #f3f8ea;
+}
+
+.album-preset:hover:not(:disabled) {
+  border-color: #b8ce93;
+  background: #ebf4dc;
+}
+
+.album-preset:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.album-preset:focus-visible {
+  outline: 2px solid #7da43d;
+  outline-offset: 1px;
+}
+
 .choice-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3651,6 +3713,40 @@ body {
   color: #476029;
   border-color: #d6e2c3;
   background: #f0f6e6;
+}
+
+.path-control--trackers {
+  align-items: flex-start;
+  height: auto;
+  min-height: 68px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.path-control--trackers .path-icon {
+  flex: 0 0 auto;
+  margin-top: 9px;
+}
+
+.path-control--trackers textarea {
+  align-self: stretch;
+  height: auto;
+  min-height: 60px;
+  max-height: 144px;
+  padding: 8px 4px 7px 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow-x: hidden;
+  overflow-y: auto;
+  resize: vertical;
+  scrollbar-width: thin;
+}
+
+.path-control--trackers .button.small {
+  flex: 0 0 auto;
+  align-self: center;
 }
 
 .preview-button {
@@ -4872,6 +4968,27 @@ html[data-theme="dark"] .album-hint code {
   background: #27341f;
 }
 
+html[data-theme="dark"] .album-template-field {
+  color: #d4e0ce;
+  border-color: #3a4739;
+  background: #171d18;
+}
+
+html[data-theme="dark"] .album-template-field:focus {
+  border-color: #7e9e54;
+}
+
+html[data-theme="dark"] .album-preset {
+  color: #c8dda8;
+  border-color: #3d5130;
+  background: #222e1e;
+}
+
+html[data-theme="dark"] .album-preset:hover:not(:disabled) {
+  border-color: #6c914c;
+  background: #2b3b23;
+}
+
 html[data-theme="dark"] .choice-card {
   border-color: #334034;
   background: #1b221c;
@@ -5564,6 +5681,60 @@ html[data-theme="dark"] .match-menu-detail {
   gap: 5px;
 }
 
+.cover-artist-block {
+  display: grid;
+  gap: 5px;
+}
+
+.cover-artist-block + .cover-artist-block {
+  margin-top: 7px;
+  padding-top: 11px;
+  border-top: 1px solid #dfe6d5;
+}
+
+.cover-artist-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.cover-artist-kicker {
+  color: #8a9781;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.cover-artist-heading strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #34482f;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover-artist-count {
+  margin-left: auto;
+  color: #8a9781;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.cover-preview-badge {
+  display: inline-flex;
+  margin-top: 4px;
+  padding: 1px 6px;
+  color: #4c692e;
+  font-size: 8.5px;
+  font-weight: 650;
+  border: 1px solid #d2e3b5;
+  border-radius: 999px;
+  background: #eef6e0;
+}
+
 html[data-theme="dark"] .cover-group + .cover-group {
   border-top-color: #334031;
 }
@@ -5583,6 +5754,25 @@ html[data-theme="dark"] .cover-group.is-in-use .cover-group-title strong {
 html[data-theme="dark"] .cover-group.is-in-use .cover-row {
   border-color: #465c38;
   background: #222c1f;
+}
+
+html[data-theme="dark"] .cover-artist-block + .cover-artist-block {
+  border-top-color: #334031;
+}
+
+html[data-theme="dark"] .cover-artist-kicker,
+html[data-theme="dark"] .cover-artist-count {
+  color: #84917d;
+}
+
+html[data-theme="dark"] .cover-artist-heading strong {
+  color: #d2e0ca;
+}
+
+html[data-theme="dark"] .cover-preview-badge {
+  color: #c5e39c;
+  border-color: #4c6537;
+  background: #27361f;
 }
 
 .app-folder-row {

@@ -8,6 +8,7 @@ import io
 import json
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -163,6 +164,7 @@ def _looks_like_html(text: str) -> bool:
     return head.startswith("<!doctype html") or head.startswith("<html") or "<html" in head[:100]
 
 
+@lru_cache(maxsize=128)
 def fetch_csv_text(source: str, *, timeout: float = 25.0) -> tuple[str, str]:
     """Return ``(csv_text, resolved_source)`` for a URL, file URL, or path."""
 
@@ -472,6 +474,7 @@ def parse_tracker_csv(
                 f"({', '.join(repr(alias) for alias in rule.column_aliases)})."
             )
         skip_patterns.append((column.index, re.compile(rule.pattern)))
+    era_heading_ignore = [re.compile(pattern) for pattern in config.era_heading_ignore]
 
     rows: list[TrackerRow] = []
     total_rows = 0
@@ -507,6 +510,7 @@ def parse_tracker_csv(
                     and not heading.startswith(("(", "[", "http"))
                     and heading.casefold() not in {"unavailable", "full", "snippet", "partial", "tagged", "rumored", "confirmed"}
                     and (any(ch.isalpha() for ch in heading) or re.fullmatch(r"\d{4}(?:[–-]\d{2,4})?", heading))
+                    and not any(pattern.search(heading) for pattern in era_heading_ignore)
                 ):
                     current_era = heading
             elif current_era:
@@ -628,6 +632,7 @@ def _tab_name_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", str(name or "").casefold())
 
 
+@lru_cache(maxsize=128)
 def _discover_sheet_tabs(source: str, *, timeout: float = 25.0) -> list[tuple[str, str]]:
     """Return (display name, gid) pairs for a public Google Sheet's tabs."""
 

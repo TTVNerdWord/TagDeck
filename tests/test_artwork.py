@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from tagdeck.artwork import _cover_candidates, _era_match_rank, _parse_art_table
+from tagdeck.artwork import _cover_candidates, _cover_filename, _era_match_rank, _parse_art_table
 
 
 ART_HTML = """
@@ -37,3 +37,11 @@ def test_cover_candidates_prefer_used_album_art_and_normalise_era_spellings():
     assert _cover_candidates(headers, rows, "BULLY [V1]") == ["https://example.test/bully.jpg"]
     assert _era_match_rank("Before Boy Barbie", "before boy barbie") == 3
     assert _era_match_rank("Turbo Grafx 16", "TurboGrafx16") == 2
+
+
+def test_downloaded_cover_is_named_after_the_era():
+    assert _cover_filename("Before Boy Barbie", ".jpg") == "Before Boy Barbie.jpg"
+    assert _cover_filename("LOVE LASTS FOREVER [V2]", ".png") == "LOVE LASTS FOREVER [V2].png"
+    assert _cover_filename("4L: [V1]?", ".jpg") == "4L [V1].jpg"
+    assert _cover_filename("CON", ".png") == "_CON.png"
+    assert _cover_filename(" .. ", ".jpg") == "Cover.jpg"

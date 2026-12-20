@@ -50,6 +50,14 @@ def test_api_reports_theme_errors_as_data(tmp_path, make_config):
     assert api.set_theme("dark") == {"ok": True, "theme": "dark"}
 
 
+def test_api_accepts_a_typed_album_template(tmp_path, make_config):
+    api = Api(TagDeckService(make_config(), tmp_path / "data"))
+    result = api.update_settings({"album_template": "{year} Sessions"})
+    assert result["ok"] is True
+    assert result["meta"]["album_template"] == "{year} Sessions"
+    assert result["meta"]["album_mode"] == "custom"
+
+
 def test_api_opens_only_project_community_urls(tmp_path, make_config, monkeypatch):
     api = Api(TagDeckService(make_config(), tmp_path / "data"))
     opened = []

@@ -3,4 +3,5 @@ mutagen==1.48.1
 rapidfuzz==4.0.1
 tomlkit==0.15.3
 imageio-ffmpeg==0.8.2
+pillow==13.0.0
 tomli==2.0.1; python_version < "3.11"

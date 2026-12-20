@@ -21,11 +21,13 @@ TagDeck 1.0 is built and tested for **nine specific community tracker layouts**,
 
 ## Use
 
-1. Choose a music folder and add a public Google Sheets link or a local CSV/TSV export under **Trackers**.
-2. Click **Preview**. Review the matched rows, tag values, covers, and planned changes. Unresolved files stay unchecked and nothing is written yet.
-3. Optionally choose era covers, edit a single file's tags or cover, or search for a different tracker row.
+1. The music-folder bar starts blank until you choose a folder; a saved folder returns on the next launch. Add a public Google Sheets link or a local CSV/TSV export under **Trackers**.
+2. Click **Preview**. Every row has a checkbox and starts ticked. Review the matched rows, tag values, covers, and planned changes. **Write tags** only writes ticked Ready rows; unresolved rows never block the others.
+3. Optionally choose era covers, edit a single file's tags or cover, or search for a different tracker row. Manual picks stay attached to that folder and tracker until you clear them or restart TagDeck.
 4. Click **Write tags** and confirm the exact file and change counts.
 5. Use **Convert all** for MP3 or M4A copies, or **Zip & send** to package the current preview and send it with Taildrop.
+
+If settings or tracker links change after a preview was built, **Write tags** pauses until **Preview** is rebuilt. **Zip & send** and **Convert all** can still use that current preview snapshot. Loaded tracker rows stay in memory for the session, so later preview rebuilds do not fetch the sheets again; restart TagDeck to pick up sheet edits.
 
 The demo opens with its own config, covers, silent audio, and isolated state:
 
@@ -38,10 +40,13 @@ demo\run_demo.cmd
 - Scans a folder recursively for MP3, FLAC, M4A/MP4, OGG, Opus, WAV, and AIFF.
 - Reads public Google Sheets without an API key or sign-in. A plain sheet link loads the first tab plus `[tracker].tab_names`; `["*"]` tries every discoverable tab and keeps the tabs whose headers match. Tab names are matched without emoji or spacing.
 - Supports several sheets at once, optionally labelled as `Artist Name | sheet link`. Labels supply the default artist when rows have no Artist column and scope era covers by artist.
-- Matches in reliability order: original filename, cleaned title or alternate title, fuzzy title, then track length. Ambiguous rows show **Needs review** instead of guessing.
-- Assigns era covers from an **Art** tab's public image links or a chosen file. **Edit tags & cover for this file** adds preview-only overrides for one file.
+- Matches in reliability order: original filename, cleaned title or alternate title, fuzzy title, then track length. Ambiguous rows show **Needs review** instead of guessing. Manual picks are remembered for the same folder and tracker.
+- **Album** accepts a typed template using `{era}`, `{year}`, `{album}`, `{title}`, `{artist}`, and other tag placeholders. Presets and a live example using the current preview sit beside the field.
+- **Year** is filled with one four-digit year from a mapped Year column or the matched era. An era like `2017-2018` gives `2017`; `DONDA 2 (2025)` gives `2025`. Ranges are never written. Set `year = ""` to disable the automatic Year tag.
+- Assigns era covers from an **Art** tab's public image links or a chosen file. The Settings cover list is grouped by artist, shows each era once, and names tracker downloads after the era. Thumbnail previews and row-only updates keep large cover lists responsive. **Edit tags & cover for this file** adds preview-only overrides for one file.
+- All preview rows can be ticked. **Write tags** includes only ticked Ready rows; **Zip & send** includes only ticked rows.
 - **Convert all** writes copies to `TagDeck Converted\MP3` (320 kbps) or `TagDeck Converted\M4A` (AAC 256 kbps). Files are offered for deletion only after a verified, non-empty copy exists; choosing **Keep originals** leaves everything untouched.
-- **Zip & send** creates one archive of the files in the current preview and lists online Taildrop-capable devices from the local Tailscale client.
+- **Zip & send** creates one archive of the ticked rows in the current preview and lists online Taildrop-capable devices from the local Tailscale client.
 - Saves a JSON report for every write, conversion, and deletion under `<data dir>\reports\`.
 
 ## Supported trackers
@@ -53,7 +58,7 @@ demo\run_demo.cmd
 | Kanye West | Tested | Works | Released uses a different layout; some eras have no Art row. |
 | Destroy Lonely | Tested | No Art tab | Use **Choose…** or a per-file cover. |
 | Nettspend | Tested | Works | Some eras have no matching Art row. |
-| Yeat | Tested | Works | Session-name and version variants are matched. |
+| Yeat | Tested | Works | Session timeline subheadings such as `May Sessions` are ignored; version variants still match. |
 | Che | Tested | Works | The starter config handles a stray leading letter on its era header. |
 | Playboi Carti | Tested | Works | Shipped skip rules remove Released-tab statistics rows. |
 | Lil Uzi Vert [Alt #2] | Tested | No Art tab | Use **Choose…** or a per-file cover. |
@@ -62,7 +67,7 @@ demo\run_demo.cmd
 
 ## Configuration
 
-Everything artist- or tracker-specific lives in `config.toml`; the starter file is commented and set up for the Ken Carson tracker. Open **Settings** in the app to change the common options without rewriting the rest of the file: album label, featured-artist placement, version tags, era covers, length tolerance, fuzzy threshold, clearing blank fields, and light/dark appearance.
+Everything artist- or tracker-specific lives in `config.toml`; the starter file is commented and set up for the Ken Carson tracker. Open **Settings** in the app to change the common options without rewriting the rest of the file: album template, featured-artist placement, version tags, era covers, length tolerance, fuzzy threshold, clearing blank fields, and light/dark appearance.
 
 ```toml
 [tag_rules]
@@ -76,9 +81,9 @@ directory_url = "https://your-mirror.example/artists.csv"
 ```
 
 - `[columns]` maps canonical fields to header names, aliases, wildcards, or regex extractors.
-- `[tracker]` controls tab discovery, portion/type filters, and skip rules for banner or statistics rows.
-- `[parsing]`, `[features]`, and `[tag_rules]` control title cleanup, credits, and written tags. Remove a `[tag_rules]` line to leave that tag untouched.
-- `[covers]` maps an era key to a JPG or PNG. Use `Artist — Era` when artists share era names.
+- `[tracker]` controls tab discovery, portion/type filters, skip rules for banner or statistics rows, and `era_heading_ignore` regex patterns for subsection headings that are not eras. The default ignores recording-session timeline labels and `Beginning of …` headings, so tracks keep the last real era.
+- `[parsing]`, `[features]`, and `[tag_rules]` control title cleanup, credits, and written tags. Remove a `[tag_rules]` line to leave that tag untouched. The exception is `year`: without a year rule it fills automatically from a mapped Year column or a year in the era; set `year = ""` to disable it.
+- `[covers]` maps an era key to a JPG or PNG. Use `Artist — Era` when artists share era names. The Settings list groups covers by artist only; an era that appears in both the Released and Unreleased tracker tabs appears once, with one cover.
 - `[artistgrid].directory_url` changes the community directory CSV used by the picker. The Sheets remain the source of truth.
 
 See [docs/TRACKERS.md](docs/TRACKERS.md) for what is configurable, the tested layouts, and what to include in a tracker report.
@@ -88,6 +93,7 @@ See [docs/TRACKERS.md](docs/TRACKERS.md) for what is configurable, the tested la
 - A preview is read-only. **Write tags** asks for confirmation with the exact file and change counts.
 - Before writing, TagDeck checks each file's size and modification time against the preview. Files that changed are skipped with an explanation.
 - Only configured tag rules and assigned covers are touched. Blank rendered fields are left alone unless **Clear mapped tags** is enabled.
+- A matched file is only marked **Up to date** when its assigned era cover is actually embedded and matches. Missing artwork keeps the cover change pending.
 - Tag writes keep the preview and JSON report as their undo trail rather than making an automatic copy of the audio. Keep backups of irreplaceable files.
 - Conversion copies standard tags and embedded cover art. Exotic container-specific extras may not survive conversion; check important files before deleting originals. Deletion is permanent.
 
@@ -111,7 +117,7 @@ py -3.12 -m venv .venv
 node --check tagdeck\ui\app.js
 ```
 
-The offline suite covers config edits, extra tag fields, album modes, CSV/Google link normalization, wildcard tab discovery, title aliases, multi-sheet scoping, filtering, Notes-header extraction, embedded alt titles, Che-style headers, emoji tab names, skipped bad trackers, artwork matching, previews, overrides, manual rematches, zip packaging, Taildrop targets, tag/cover round trips for all supported formats, conversion paths, original-deletion safety, reports, and errors.
+The offline suite has 117 tests covering config edits, extra tag fields, typed album templates, exact tracker-era presets, CSV/Google link normalization, wildcard tab discovery, title aliases, multi-sheet scoping, label-based artist fallback, portion/type filtering, Notes-header extraction, embedded alt titles, Che-style headers, emoji tab names, tab merging, skipped bad trackers, versioned-heading parsing, configurable era-heading ignores, artwork table parsing, era matching and readable cover filenames, automatic single-year values from eras, one cover entry per era across tracker tabs, missing cover files, session tracker caching, remembered manual matches, cover-aware up-to-date status, previews, overrides, manual rematches, title variants, selected-row zip packaging, Taildrop targets and send arguments, tag/cover round trips for all supported formats, conversion paths, original-deletion safety, reports, and errors.
 
 To build the Windows packages, install Inno Setup 6 and run:
 

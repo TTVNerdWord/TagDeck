@@ -73,7 +73,7 @@
           <label class="setup-label" for="sourceInput">Trackers <span id="sourceCountBadge" class="source-count-badge">1 tracker</span></label>
           <div class="path-control path-control--trackers">
             <svg class="icon path-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-link"></use></svg>
-            <textarea id="sourceInput" rows="1" wrap="off" spellcheck="false" autocomplete="off" placeholder="One per line — Google Sheets link or CSV path"></textarea>
+            <textarea id="sourceInput" rows="3" wrap="soft" spellcheck="false" autocomplete="off" placeholder="One tracker per line — Google Sheets link or CSV path. Resize or scroll for more."></textarea>
             <button id="browseCsvBtn" class="button subtle small" type="button">CSV file</button>
             <button id="artistGridBtn" class="button subtle small artistgrid-btn" type="button">ArtistGrid</button>
           </div>
@@ -109,7 +109,7 @@
 
       <div id="staleNotice" class="stale-notice" hidden>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-refresh"></use></svg>
-        <span>One of the sources or settings changed. Build a new preview before writing tags.</span>
+        <span>Preview is out of date for tag writing. Build a new preview before writing tags; Convert all and Zip &amp; send still use this preview.</span>
       </div>
 
       <section id="resultsSection" class="results" hidden aria-label="Match preview">
@@ -152,7 +152,7 @@
                 </colgroup>
                 <thead>
                   <tr>
-                    <th class="th-check"><input id="masterCheckbox" type="checkbox" aria-label="Select all ready files in this view"></th>
+                    <th class="th-check"><input id="masterCheckbox" type="checkbox" aria-label="Select all files in this view"></th>
                     <th>File</th>
                     <th>Title</th>
                     <th>Era</th>
@@ -186,7 +186,7 @@
       </div>
       <div class="apply-right">
         <span class="apply-note" id="applyNote">Nothing is written until you confirm.</span>
-        <button id="sendBtn" class="button subtle" type="button" title="Zip the files in this preview and send with Taildrop">
+        <button id="sendBtn" class="button subtle" type="button" title="Zip the selected files and send with Taildrop">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-link"></use></svg>
           <span>Zip &amp; send</span>
         </button>

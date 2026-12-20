@@ -153,10 +153,10 @@ class Api:
         except Exception as exc:
             return self._failure(exc, "deleting the original files")
 
-    def zip_preview(self, preview_id: str = "") -> dict[str, Any]:
+    def zip_preview(self, preview_id: str = "", ids: Any = None) -> dict[str, Any]:
         try:
             with self._lock:
-                result = self._service.zip_preview(str(preview_id))
+                result = self._service.zip_preview(str(preview_id), ids)
             result["ok"] = True
             return result
         except Exception as exc:
@@ -228,6 +228,7 @@ class Api:
             "clear_empty_fields",
             "feature_placement",
             "album_mode",
+            "album_template",
             "covers",
             "versions_in_title",
         }
@@ -290,12 +291,12 @@ class Api:
         except Exception as exc:
             return self._failure(exc, "opening the file picker")
 
-    def cover_preview(self, path: str = "") -> dict[str, Any]:
+    def cover_preview(self, path: str = "", thumbnail: bool = False) -> dict[str, Any]:
         try:
             cover = load_cover(str(path))
             return {
                 "ok": True,
-                "data_uri": cover.data_uri(),
+                "data_uri": cover.thumbnail_data_uri() if thumbnail is True else cover.data_uri(),
                 "mime": cover.mime,
                 "filename": cover.filename,
             }

@@ -117,3 +117,16 @@ def test_invalid_update_does_not_write_file(tmp_path, make_config):
     with pytest.raises(ConfigError, match="unknown placeholder"):
         update_config_settings(path, album_template="{unknown}")
     assert path.read_text(encoding="utf-8") == before
+
+
+def test_era_heading_ignore_patterns_are_validated():
+    profile = parse_config(BASE_CONFIG.replace(
+        'delimiter = "auto"',
+        'delimiter = "auto"\nera_heading_ignore = ["(?i)\\\\bsessions?\\\\b"]',
+    ))
+    assert profile.era_heading_ignore == (r"(?i)\bsessions?\b",)
+    with pytest.raises(ConfigError, match="regular expression"):
+        parse_config(BASE_CONFIG.replace(
+            'delimiter = "auto"',
+            'delimiter = "auto"\nera_heading_ignore = ["("]',
+        ))

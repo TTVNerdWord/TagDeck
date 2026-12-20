@@ -40,6 +40,7 @@ ALBUM_MODE_TEMPLATES = {
     "year": "{year}",
 }
 DEFAULT_ARTISTGRID_DIRECTORY_URL = "https://artists.artistgrid.cx/artists.csv"
+DEFAULT_ERA_HEADING_IGNORE = (r"(?i)\bsessions?\b", r"(?i)^beginning of\b")
 TEMPLATE_FIELDS = frozenset(TRACKER_FIELDS) | {"title_features", "artist_features"}
 DEFAULT_EXTENSIONS = (
     ".mp3",
@@ -108,6 +109,7 @@ class AppConfig:
     extensions: tuple[str, ...] = DEFAULT_EXTENSIONS
     covers: dict[str, str] = field(default_factory=dict)
     skip_rows: tuple[ExtractorSpec, ...] = ()
+    era_heading_ignore: tuple[str, ...] = DEFAULT_ERA_HEADING_IGNORE
     tab_names: tuple[str, ...] = ("Unreleased", "Released")
     visible_portions: tuple[str, ...] = ("OG File", "Full", "Cut", "Tagged")
     visible_types: tuple[str, ...] = ("Demo",)
@@ -229,6 +231,7 @@ def parse_config(text: str, path: Path | None = None) -> AppConfig:
             "delimiter",
             "default_artist",
             "skip_rows",
+            "era_heading_ignore",
             "tab_names",
             "visible_portions",
             "visible_types",
@@ -250,6 +253,19 @@ def parse_config(text: str, path: Path | None = None) -> AppConfig:
         if not isinstance(item, dict):
             raise ConfigError(f"[tracker].skip_rows[{index}] must be a {{ column, pattern }} table.")
         skip_rows.append(_extractor_from_dict(item, f"[tracker].skip_rows[{index}]"))
+    ignore_headings_raw = tracker.get("era_heading_ignore", list(DEFAULT_ERA_HEADING_IGNORE))
+    if not isinstance(ignore_headings_raw, list) or not all(isinstance(item, str) for item in ignore_headings_raw):
+        raise ConfigError("[tracker].era_heading_ignore must be a list of regular expressions.")
+    era_heading_ignore: list[str] = []
+    for index, pattern in enumerate(ignore_headings_raw):
+        if not pattern.strip():
+            raise ConfigError(f"[tracker].era_heading_ignore[{index}] cannot be empty.")
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise ConfigError(f"[tracker].era_heading_ignore[{index}] is not a valid regular expression: {exc}.") from exc
+        if pattern not in era_heading_ignore:
+            era_heading_ignore.append(pattern)
     tab_names_raw = tracker.get("tab_names", ["Unreleased", "Released"])
     if not isinstance(tab_names_raw, list) or not all(isinstance(item, str) for item in tab_names_raw):
         raise ConfigError("[tracker].tab_names must be a list of Sheet tab names.")
@@ -406,6 +422,7 @@ def parse_config(text: str, path: Path | None = None) -> AppConfig:
         extensions=tuple(extensions),
         covers=covers,
         skip_rows=tuple(skip_rows),
+        era_heading_ignore=tuple(era_heading_ignore),
         tab_names=tuple(tab_names),
         visible_portions=tuple(visible_portions),
         visible_types=tuple(visible_types),
