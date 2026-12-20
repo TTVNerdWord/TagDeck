@@ -29,12 +29,6 @@ TagDeck 1.1 is built and tested for **nine specific community tracker layouts**,
 
 If settings or tracker links change after a preview was built, **Write tags** pauses until **Preview** is rebuilt. **Zip & send** and **Convert all** can still use that current preview snapshot. Loaded tracker rows stay in memory for the session, so later preview rebuilds do not fetch the sheets again; restart TagDeck to pick up sheet edits.
 
-The demo opens with its own config, covers, silent audio, and isolated state:
-
-```powershell
-demo\run_demo.cmd
-```
-
 ## Features
 
 - Scans a folder recursively for MP3, FLAC, M4A/MP4, OGG, Opus, WAV, and AIFF.
@@ -109,7 +103,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe run.py
 ```
 
-`run_tagdeck.cmd` starts the app without leaving a console window open. Rebuild the synthetic demo with `python tools\build_demo.py`; it requires `ffmpeg` and `pillow`.
+`run_tagdeck.cmd` starts the app without leaving a console window open.
 
 ```powershell
 .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
@@ -143,9 +137,8 @@ tagdeck/
   ui/                       HTML, CSS, JS
 config.toml                 editable defaults
 assets/                     icon
-demo/                       synthetic demo with its own config
 tests/                      offline test suite and fixtures
-tools/                      icon/demo/build helpers
+tools/                      icon/build helpers
 packaging/                  PyInstaller metadata and Inno Setup script
 docs/                       screenshots, compatibility notes, static GitHub Pages site
 packages/                   local build output only (ignored by Git; releases live on GitHub)
