@@ -1,6 +1,6 @@
 # Tracker compatibility
 
-TagDeck 1.0.0 is built for the nine community Google Sheets below. The layouts were loaded and previewed against the live sheets during development. It is **not a universal tracker parser**: a different sheet, or a changed header/tab in one of these sheets, can fail until its column mapping or settings are updated.
+TagDeck 1.1.0 is built for the nine community Google Sheets below. The layouts were loaded and previewed against the live sheets during development. It is **not a universal tracker parser**: a different sheet, or a changed header/tab in one of these sheets, can fail until its column mapping or settings are updated.
 
 ## Built and tested for
 

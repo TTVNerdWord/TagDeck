@@ -1,5 +1,5 @@
 #define MyAppName "TagDeck"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "TagDeck"
 #define MyAppExeName "TagDeck.exe"
 #define MyAppId "{{4C2626A6-1DE8-4A37-91A4-0CDC93834A8A}"
@@ -24,10 +24,10 @@ UninstallDisplayName={#MyAppName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.1.0.0
 VersionInfoDescription=TagDeck Setup
 VersionInfoProductName=TagDeck
-VersionInfoProductVersion=1.0.0
+VersionInfoProductVersion=1.1.0
 SetupLogging=yes
 
 [Languages]

@@ -1,6 +1,6 @@
 [project]
 name = "tagdeck"
-version = "1.0.0"
+version = "1.1.0"
 description = "Preview-first desktop tagging for local audio using Google Sheets trackers."
 requires-python = ">=3.10"
 dependencies = [
@@ -9,6 +9,7 @@ dependencies = [
   "rapidfuzz==4.0.1",
   "tomlkit==0.15.3",
   "imageio-ffmpeg==0.8.2",
+  "pillow==13.0.0",
   "tomli==2.0.1; python_version < '3.11'",
 ]
 

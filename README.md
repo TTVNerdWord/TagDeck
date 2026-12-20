@@ -3,7 +3,7 @@
 TagDeck is a self-contained Windows desktop app that turns public Google Sheets trackers or local CSV exports into tags on local audio. It previews every match and tag change before writing, and can convert a folder to MP3 or M4A.
 
 **Website:** <https://ttvnerdword.github.io/TagDeck/>  
-**Download:** [TagDeck-Setup-1.0.0.exe](https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Setup-1.0.0.exe)  
+**Download:** [TagDeck-Setup-1.1.0.exe](https://github.com/TTVNerdWord/TagDeck/releases/download/v1.1.0/TagDeck-Setup-1.1.0.exe)  
 **Releases:** <https://github.com/TTVNerdWord/TagDeck/releases>  
 **Tracker compatibility:** [docs/TRACKERS.md](docs/TRACKERS.md)
 
@@ -11,13 +11,13 @@ TagDeck is a self-contained Windows desktop app that turns public Google Sheets 
 
 [Dark theme preview](docs/screenshots/preview-dark.png)
 
-TagDeck 1.0 is built and tested for **nine specific community tracker layouts**, not every possible sheet. If yours fails, it may use columns or tabs TagDeck has not been taught yet. See [Tracker compatibility](docs/TRACKERS.md), then [share the public tracker](https://github.com/TTVNerdWord/TagDeck/issues/new?template=tracker_support.yml).
+TagDeck 1.1 is built and tested for **nine specific community tracker layouts**, not every possible sheet. If yours fails, it may use columns or tabs TagDeck has not been taught yet. See [Tracker compatibility](docs/TRACKERS.md), then [share the public tracker](https://github.com/TTVNerdWord/TagDeck/issues/new?template=tracker_support.yml).
 
 ## Install
 
-1. Download and run [TagDeck-Setup-1.0.0.exe](https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Setup-1.0.0.exe). It installs per-user to `%LOCALAPPDATA%\Programs\TagDeck`, adds a **TagDeck** shortcut to the desktop and Start menu, and includes its own Python runtime and FFmpeg. No other install is needed.
+1. Download and run [TagDeck-Setup-1.1.0.exe](https://github.com/TTVNerdWord/TagDeck/releases/download/v1.1.0/TagDeck-Setup-1.1.0.exe). It installs per-user to `%LOCALAPPDATA%\Programs\TagDeck`, adds a **TagDeck** shortcut to the desktop and Start menu, and includes its own Python runtime and FFmpeg. No other install is needed.
 2. The installer is unsigned, so Windows may show a SmartScreen warning. Choose **More info → Run anyway** only if you trust the build.
-3. Prefer a portable copy? [TagDeck-Windows-x64.zip](https://github.com/TTVNerdWord/TagDeck/releases/download/v1.0.0/TagDeck-Windows-x64.zip) is the same app as a folder; run `TagDeck.exe` inside it.
+3. Prefer a portable copy? [TagDeck-Windows-x64.zip](https://github.com/TTVNerdWord/TagDeck/releases/download/v1.1.0/TagDeck-Windows-x64.zip) is the same app as a folder; run `TagDeck.exe` inside it.
 
 ## Use
 
@@ -125,7 +125,7 @@ To build the Windows packages, install Inno Setup 6 and run:
 .\tools\build_windows.ps1
 ```
 
-The script creates `packages\TagDeck-Setup-1.0.0.exe` and `packages\TagDeck-Windows-x64.zip` after running the tests. Generated packages are local build output and are published on GitHub Releases, not committed.
+The script creates `packages\TagDeck-Setup-1.1.0.exe` and `packages\TagDeck-Windows-x64.zip` after running the tests. Generated packages are local build output and are published on GitHub Releases, not committed.
 
 ## Project layout
 
